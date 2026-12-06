@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "tch-gestao", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "tch-demo", "runtimeExecutable": "node", "runtimeArgs": ["-e", "process.env.NEXT_PUBLIC_SUPABASE_URL='';require('child_process').spawn('npx',['next','dev','-p','3005'],{stdio:'inherit',shell:true,env:process.env})"], "port": 3005 }
+  ]
+}

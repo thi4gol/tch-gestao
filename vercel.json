@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "manter-banco-ativo": {
+      "schedule": "17 8 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/manter-ativo",
+      "requestMethod": "GET"
+    },
+    "notificar-celular": {
+      "schedule": "0 8 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/notificar",
+      "requestMethod": "GET"
+    }
+  }
+}

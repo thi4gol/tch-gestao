@@ -1,0 +1,205 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-heading: var(--font-geist-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-title: var(--title);
+  --color-outline: var(--outline-color);
+  --color-strong: var(--line-strong);
+  --color-gold: var(--gold);
+  --color-tick: var(--tick);
+  --color-bar: var(--bar);
+  --color-bar-now: var(--bar-now);
+  --color-side: var(--side);
+  --color-side-foreground: var(--side-foreground);
+  --color-side-muted: var(--side-muted);
+  --color-side-line: var(--side-line);
+  --color-link: var(--link);
+  --color-primary-hover: var(--primary-hover);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-danger-soft: var(--danger-soft);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.5);
+}
+
+/* Architectural Luxury. Todas as cores da interface saem daqui.
+   Claro: branco domina, #F8F9F7 nas superfícies secundárias, verde floresta só em ações e seleções.
+   Escuro: preto profundo, grafite nas superfícies, champagne no lugar do verde (nenhum verde no escuro). */
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #171918;
+  --card: #ffffff;
+  --card-foreground: #171918;
+  --popover: #ffffff;
+  --popover-foreground: #171918;
+  --primary: #18382d;
+  --primary-foreground: #ffffff;
+  --primary-hover: #224a3c;
+  --secondary: #eef2ef;
+  --secondary-foreground: #18382d;
+  --muted: #f8f9f7;
+  --muted-foreground: #5f6461;
+  --accent: #f1f3f0;
+  --accent-foreground: #171918;
+  --destructive: #b42318;
+  --border: #e6e8e4;
+  --input: #d5d9d4;
+  --ring: #18382d;
+  --title: #171918;
+  --outline-color: #d5d9d4;
+  --line-strong: #d5d9d4;
+  --link: #18382d;
+  --ok: #2f6a50;
+  --ok-soft: #edf4f0;
+  --danger-soft: #fdecea;
+  --gold: #b8a078;
+  --tick: #5f6461;
+  --bar: #dfe4e0;
+  --bar-now: #18382d;
+  --side: #f8f9f7;
+  --side-foreground: #171918;
+  --side-muted: #5f6461;
+  --side-line: #e6e8e4;
+}
+
+.dark {
+  --background: #0b0b0b;
+  --foreground: #ededed;
+  --card: #171717;
+  --card-foreground: #ededed;
+  --popover: #171717;
+  --popover-foreground: #ededed;
+  --primary: #b8a078;
+  --primary-foreground: #0b0b0b;
+  --primary-hover: #c6b18c;
+  --secondary: #221f19;
+  --secondary-foreground: #d9c8a6;
+  --muted: #131313;
+  --muted-foreground: #a1a1a1;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #f2877a;
+  --border: #262626;
+  --input: #333333;
+  --ring: #b8a078;
+  --title: #f5f5f5;
+  --outline-color: #333333;
+  --line-strong: #333333;
+  --link: #cbb58e;
+  /* Sem verde no escuro: "ok" vira champagne suave. */
+  --ok: #cbb58e;
+  --ok-soft: #221f19;
+  --danger-soft: #2a1513;
+  --gold: #b8a078;
+  --tick: #a1a1a1;
+  --bar: #2e2e2e;
+  --bar-now: #b8a078;
+  --side: #0b0b0b;
+  --side-foreground: #ededed;
+  --side-muted: #a1a1a1;
+  --side-line: #262626;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea {
+    border-radius: var(--radius-md);
+  }
+  select {
+    color-scheme: light;
+  }
+  .dark select,
+  .dark input {
+    color-scheme: dark;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--primary);
+  }
+}
+
+.font-doc {
+  font-family: var(--font-doc), Georgia, serif;
+}
+
+/* Impressão: só as folhas do documento, em A4 sem margem do navegador (a folha já tem as suas). */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body:has(.doc-paginas) main,
+  body:has(.doc-paginas) main > *,
+  body:has(.doc-paginas) .doc-area {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .doc-paginas {
+    zoom: 1 !important;
+    gap: 0 !important;
+  }
+  .doc-folha {
+    break-after: page;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .doc-folha:last-child {
+    break-after: auto;
+  }
+}
