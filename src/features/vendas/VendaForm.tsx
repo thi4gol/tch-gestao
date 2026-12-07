@@ -8,7 +8,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campos, ConfirmDialog, EmptyState, FileUploader, LoadingState, MoneyInput, PageHeader, classeCampo, classeCard } from "@/components/common";
 import { cn } from "@/lib/utils";
-import { dividirParcelas, parcelasDeCondicao, totalFinal, valorDeServicos } from "@/lib/calc";
+import { cartaoDeCredito, dividirParcelas, parcelasDeCondicao, totalFinal, valorDeServicos } from "@/lib/calc";
 import { agora, formatarBRL, formatarData, hoje, somarDias } from "@/lib/format";
 import { vendaConfirmacaoSchema } from "@/features/schemas";
 import { novoId, proximoCodigo, repos, useDados, useUsuarioAtual } from "@/services/repository";
@@ -97,6 +97,12 @@ function Formulario() {
 
   function gerarParcelas(n: number) {
     const restante = Math.max(0, total - usados);
+    if (cartaoDeCredito(forma)) {
+      // O cliente parcela com a operadora; a TCH recebe o total, então não há cobrança mensal.
+      setParcelas([{ id: novoId(), forma, valor: restante, vencimento: hoje(), observacoes: n > 1 ? `Cartão de crédito em ${n}x (parcelado pela operadora)` : undefined }]);
+      setSujo(true);
+      return;
+    }
     const vals = dividirParcelas(restante, n);
     setParcelas(vals.map((valor, i) => ({ id: novoId(), forma, valor, vencimento: somarDias(hoje(), 30 * i) })));
     setSujo(true);

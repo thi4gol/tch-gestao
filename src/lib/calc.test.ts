@@ -168,6 +168,11 @@ describe("formulários", () => {
     expect(parcelasDeCondicao(50000, { entrada: 90000 }, "2026-11-03")).toEqual([{ valor: 50000, vencimento: "2026-11-03" }]);
   });
 
+  it("cartão de crédito parcelado vira uma cobrança só: quem parcela é a operadora", () => {
+    expect(parcelasDeCondicao(100000, { parcelas: 10, formaPagamento: "Cartão de crédito" }, "2026-11-03")).toEqual([{ valor: 100000, vencimento: "2026-11-03" }]);
+    expect(parcelasDeCondicao(100000, { entrada: 30000, parcelas: 6, formaPagamento: "Cartão de crédito (link)" }, "2026-11-03").map((x) => x.valor)).toEqual([30000, 70000]);
+  });
+
   it("datas reais da empreitada só preenchem o que está vazio", () => {
     expect(datasReais("andamento", {}, "2026-11-03")).toEqual({ inicioReal: "2026-11-03", fimReal: undefined });
     expect(datasReais("concluida", { inicioReal: "2026-11-01" }, "2026-11-03")).toEqual({ inicioReal: "2026-11-01", fimReal: "2026-11-03" });

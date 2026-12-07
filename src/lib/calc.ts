@@ -78,12 +78,15 @@ export function dividirParcelas(total: Centavos, n: number): Centavos[] {
   return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0));
 }
 
+/** No cartão de crédito quem parcela é a operadora: para a TCH a venda entra inteira, numa cobrança só. */
+export const cartaoDeCredito = (forma?: string): boolean => !!forma?.startsWith("Cartão de crédito");
+
 /** Parcelas previstas a partir de uma condição (entrada + n parcelas mensais). A entrada vence no dia. */
-export function parcelasDeCondicao(total: Centavos, c: { entrada?: Centavos; parcelas?: number }, d: Data): { valor: Centavos; vencimento: Data }[] {
+export function parcelasDeCondicao(total: Centavos, c: { entrada?: Centavos; parcelas?: number; formaPagamento?: string }, d: Data): { valor: Centavos; vencimento: Data }[] {
   const entrada = Math.min(Math.max(0, c.entrada ?? 0), total);
   const resto = total - entrada;
   const lista = entrada > 0 ? [{ valor: entrada, vencimento: d }] : [];
-  if (resto > 0) dividirParcelas(resto, Math.max(1, c.parcelas ?? 1)).forEach((valor, i) => lista.push({ valor, vencimento: somarDias(d, 30 * (entrada > 0 ? i + 1 : i)) }));
+  if (resto > 0) dividirParcelas(resto, cartaoDeCredito(c.formaPagamento) ? 1 : Math.max(1, c.parcelas ?? 1)).forEach((valor, i) => lista.push({ valor, vencimento: somarDias(d, 30 * (entrada > 0 ? i + 1 : i)) }));
   return lista;
 }
 
