@@ -38,7 +38,7 @@ export const RELATORIOS = [
   { id: "vendas", nome: "Vendas", grupo: "Comercial" },
   { id: "produtos", nome: "Produtos e categorias", grupo: "Comercial" },
   { id: "clientes", nome: "Clientes", grupo: "Comercial" },
-  { id: "vendedores", nome: "Vendedores e comissões", grupo: "Comercial" },
+  { id: "vendedores", nome: "Comissões por vendedor", grupo: "Comercial" },
   { id: "rentabilidade", nome: "Rentabilidade", grupo: "Comercial" },
   { id: "receitas", nome: "Receitas", grupo: "Financeiro" },
   { id: "receber", nome: "Contas a receber", grupo: "Financeiro" },
@@ -143,15 +143,42 @@ export function montarRelatorio(id: IdRelatorio, dados: Dados, cfg: Config, f: F
   }
 
   if (id === "vendedores") {
-    const porResp = new Map<string, { n: number; total: number }>();
-    for (const v of doPeriodo) { const a = porResp.get(v.responsavel) ?? { n: 0, total: 0 }; porResp.set(v.responsavel, { n: a.n + 1, total: a.total + totalFinal(v) }); }
-    const comissao = cfg.comissaoBps > 0;
-    const linhas = [...porResp.entries()].sort((a, b) => b[1].total - a[1].total).map(([r, x]) => [r, String(x.n), x.total, Math.round(x.total / x.n), comissao ? Math.round((x.total * cfg.comissaoBps) / 10000) : "Não configurada"] as Celula[]);
+    // Comissão real de cada venda (Vendedores › Comissões), pela data da venda.
+    const vendedor = (vid?: string) => dados.vendedores.find((x) => x.id === vid);
+    const porVend = new Map<string, { nome: string; empresa: string; n: number; total: number; comissao: number; paga: number }>();
+    for (const v of doPeriodo) {
+      const x = vendedor(v.vendedorId);
+      const k = x?.id ?? "";
+      const a = porVend.get(k) ?? { nome: x?.nome ?? "Sem vendedor", empresa: x?.empresa ?? "—", n: 0, total: 0, comissao: 0, paga: 0 };
+      const c = v.comissao?.valor ?? 0;
+      porVend.set(k, { ...a, n: a.n + 1, total: a.total + totalFinal(v), comissao: a.comissao + c, paga: a.paga + (v.comissao?.paga ? c : 0) });
+    }
+    const linhas = [...porVend.values()].sort((a, b) => b.comissao - a.comissao || b.total - a.total)
+      .map((x) => [x.nome, x.empresa, String(x.n), x.total, x.comissao, x.paga, x.comissao - x.paga] as Celula[]);
+    const detalhe = [...doPeriodo].sort((a, b) => (a.data < b.data ? -1 : 1)).map((v) => {
+      const c = v.comissao?.valor ?? 0;
+      const total = totalFinal(v);
+      const situacao = !v.vendedorId ? "Sem vendedor" : !c ? "Sem comissão" : v.comissao!.paga ? `Paga${v.comissao!.pagaEm ? ` em ${formatarData(v.comissao!.pagaEm)}` : ""}` : "A pagar";
+      return [v.codigo, formatarData(v.data), nome(v.clienteId), vendedor(v.vendedorId)?.nome ?? "—", total, c, pct(c, total), situacao] as Celula[];
+    });
+    const tot = (i: number) => soma(linhas, (l) => l[i] as number);
+    const semVendedor = doPeriodo.filter((v) => !v.vendedorId).length;
     return {
-      titulo,
-      resumo: [{ rotulo: "Vendedores", valor: String(linhas.length) }, { rotulo: "Total vendido", valor: formatarBRL(soma(linhas, (l) => l[2] as number)) }, { rotulo: "Comissão", valor: comissao ? `${(cfg.comissaoBps / 100).toString().replace(".", ",")}% sobre o líquido vendido` : "Não configurada" }],
-      blocos: [{ titulo: "Desempenho por vendedor", colunas: ["Vendedor", "Vendas", "Total", "Ticket médio", "Comissão estimada"], linhas, moeda: comissao ? [2, 3, 4] : [2, 3], direita: [1, 4] }],
-      nota: comissao ? "Comissão estimada pela taxa configurada; o pagamento real deve ser lançado em Contas a pagar." : "Defina o percentual de comissão em Configurações para calcular comissões.",
+      titulo: "Relatório de comissões por vendedor",
+      resumo: [
+        { rotulo: "Total vendido", valor: formatarBRL(tot(3)), ajuda: "Vendas confirmadas, em produção, prontas ou entregues, pela data da venda." },
+        { rotulo: "Comissões", valor: formatarBRL(tot(4)) },
+        { rotulo: "Já pagas", valor: formatarBRL(tot(5)) },
+        { rotulo: "A pagar", valor: formatarBRL(tot(6)) },
+        { rotulo: "Vendas sem vendedor", valor: String(semVendedor) },
+      ],
+      blocos: [
+        { titulo: "Comissões por vendedor", colunas: ["Vendedor", "Empresa", "Vendas", "Total vendido", "Comissão", "Paga", "A pagar"], linhas, moeda: [3, 4, 5, 6], direita: [2],
+          barras: barrasMoeda(linhas.filter((l) => (l[4] as number) > 0).map((l) => [String(l[0]), l[4] as number])),
+          total: ["Total", "", String(soma(linhas, (l) => Number(l[2]))), tot(3), tot(4), tot(5), tot(6)] },
+        { titulo: "Vendas do período", colunas: ["Venda", "Data", "Cliente", "Vendedor", "Total", "Comissão", "%", "Situação"], linhas: detalhe, moeda: [4, 5], direita: [6] },
+      ],
+      nota: semVendedor ? `${semVendedor} venda(s) sem vendedor no período: informe em Vendedores › Comissões para entrarem no cálculo.` : "Comissão informada em cada venda, em Vendedores › Comissões.",
     };
   }
 

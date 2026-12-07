@@ -2,6 +2,7 @@
 // Painel do gestor: tudo o que está acontecendo na empresa numa tela só.
 // Painel (visão geral) · Demandas (pedidos da direção, delegados à equipe) · Produção (fabricação, montagem e instalação) · Relatório (diário/semanal).
 import { VisaoEmpresa } from "./VisaoEmpresa";
+import { PainelRelatorio } from "@/features/relatorios/RelatoriosPage";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -22,8 +23,8 @@ import { documentoRelatorio } from "@/documentos/templates";
 import { repos, useConfig, useDados, useUsuarioAtual, type NovoRegistro } from "@/services/repository";
 import { AREAS_DEMANDA, EQUIPE, PRIORIDADES, STATUS_DEMANDA, STATUS_EMPREITADA, STATUS_VENDA, type Demanda, type StatusDemanda } from "@/types/domain";
 
-type Aba = "painel" | "empresa" | "demandas" | "producao" | "relatorio";
-const ABAS: Aba[] = ["painel", "empresa", "demandas", "producao", "relatorio"];
+type Aba = "painel" | "empresa" | "comissoes" | "demandas" | "producao" | "relatorio";
+const ABAS: Aba[] = ["painel", "empresa", "comissoes", "demandas", "producao", "relatorio"];
 
 const CAMPOS: Campo[] = [
   { nome: "titulo", rotulo: "O que precisa ser feito" },
@@ -430,6 +431,7 @@ export default function GestaoPage() {
         <Abas ativa={aba} aoMudar={mudarAba} abas={[
           { id: "painel", label: "Visão do dia" },
           { id: "empresa", label: "Empresa (todas as áreas)" },
+          { id: "comissoes", label: "Comissões" },
           { id: "demandas", label: "Demandas", n: abertas.length },
           { id: "producao", label: "Produção e montagem", n: emFabricacao.length + vendas.filter((v) => v.status === "pronta").length },
           { id: "relatorio", label: "Relatório" },
@@ -437,6 +439,7 @@ export default function GestaoPage() {
       </div>
       {aba === "painel" && painel}
       {aba === "empresa" && <VisaoEmpresa />}
+      {aba === "comissoes" && <div className="flex flex-col gap-6"><PainelRelatorio id="vendedores" /></div>}
       {aba === "demandas" && listaDemandas}
       {aba === "producao" && producao}
       {aba === "relatorio" && relatorio}

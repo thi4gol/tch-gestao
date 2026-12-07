@@ -59,3 +59,27 @@ describe("relatório de marketing", () => {
     expect(ret.linhas).toEqual([["reel", "32 s", "8 s", "25,0%"]]);
   });
 });
+
+describe("relatório de comissões por vendedor", () => {
+  const venda = (id: string, x: Partial<Venda>) => ({ id, codigo: id, clienteId: "c", data: "2026-11-10", status: "confirmada", itens: [{ id: "i", categoria: "x", descricao: "x", quantidade: 1, unidade: "un", valorUnitario: 100000, desconto: 0 }], acrescimos: 0, frete: 0, instalacao: 0, ...x }) as unknown as Venda;
+  const dados: Dados = {
+    ...vazio,
+    vendedores: [{ id: "ana", nome: "Ana", empresa: "TCH Experiência", comissaoBps: 500, ativo: true } as Dados["vendedores"][number]],
+    vendas: [
+      venda("V1", { vendedorId: "ana", comissao: { valor: 5000, paga: true, pagaEm: "2026-11-20" } }),
+      venda("V2", { vendedorId: "ana", comissao: { valor: 5000, paga: false } }),
+      venda("V3", {}),
+      venda("V4", { vendedorId: "ana", status: "cancelada", comissao: { valor: 9999, paga: false } }),
+    ],
+  };
+  const r = montarRelatorio("vendedores", dados, configPadrao(), { periodo: { de: "2026-11-01", ate: "2026-11-30" }, categoria: "", responsavel: "", clienteId: "", forma: "" }, "2026-11-30");
+
+  it("soma a comissão real de cada venda, separando paga e a pagar, sem contar cancelada", () => {
+    expect(r.blocos[0].linhas).toEqual([
+      ["Ana", "TCH Experiência", "2", 200000, 10000, 5000, 5000],
+      ["Sem vendedor", "—", "1", 100000, 0, 0, 0],
+    ]);
+    expect(r.blocos[0].total).toEqual(["Total", "", "3", 300000, 10000, 5000, 5000]);
+    expect(r.blocos[1].linhas.map((l) => l[7])).toEqual(["Paga em 20/11/2026", "A pagar", "Sem vendedor"]);
+  });
+});
