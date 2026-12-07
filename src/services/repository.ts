@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { agora } from "@/lib/format";
+import { TABELAS_EVENTO, type TipoEvento } from "@/lib/eventos";
 import type {
   Anexo, Atividade, Cliente, Compromisso, Config, Demanda, Despesa, DocumentoGerado, Empreitada, Entidade, ID, Pagamento, ProdutoServico, Proposta, Publicacao, Tarefa, Usuario, Venda, Vendedor, Fornecedor,
 } from "@/types/domain";
@@ -223,6 +224,14 @@ function registrar<K extends keyof Dados>(nome: K, item: Dados[K][number], acao:
   if (supabase) void supabase.from("atividades").insert({ id: atividade.id, dados: atividade });
 }
 
+/** Pede ao servidor o push do lançamento para o resto da equipe. Falhar aqui não desfaz nada. */
+function notificarEquipe(tabela: string, id: ID, evento: TipoEvento) {
+  if (!supabase || !(TABELAS_EVENTO as readonly string[]).includes(tabela) || (tabela === "pagamentos" && evento === "criado")) return;
+  void supabase.auth.getSession()
+    .then(({ data }) => data.session && fetch("/api/notificar", { method: "PUT", headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ tabela, id, evento }) }))
+    .catch(() => {});
+}
+
 function criarRepo<K extends keyof Dados>(nome: K): Repository<Dados[K][number]> {
   type T = Dados[K][number];
   const lista = () => estado[nome] as T[];
@@ -256,6 +265,7 @@ function criarRepo<K extends keyof Dados>(nome: K): Repository<Dados[K][number]>
       const m = agora();
       const item = { ...dados, id: novoId(), criadoEm: m, atualizadoEm: m } as T;
       await gravar(() => { definir([item, ...lista()]); registrar(nome, item, "registrado"); }, () => supabase!.from(nome).insert({ id: item.id, dados: item }));
+      notificarEquipe(nome, item.id, "criado");
       return item;
     },
     async update(id, alteracoes) {
@@ -264,6 +274,8 @@ function criarRepo<K extends keyof Dados>(nome: K): Repository<Dados[K][number]>
       if (!atual) throw new Error("Registro não encontrado.");
       const item = { ...atual, ...alteracoes, atualizadoEm: agora() } as T;
       await gravar(() => { definir(lista().map((i) => (i.id === id ? item : i))); registrar(nome, item, "atualizado"); }, () => supabase!.from(nome).update({ dados: item }).eq("id", id));
+      // Recebimento novo numa parcela vira aviso de pagamento recebido.
+      if (nome === "pagamentos" && (item as Pagamento).valorRecebido > (atual as Pagamento).valorRecebido) notificarEquipe(nome, id, "recebido");
       return item;
     },
     async remove(id) {

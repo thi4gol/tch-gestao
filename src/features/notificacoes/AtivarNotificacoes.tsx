@@ -84,7 +84,7 @@ export function AtivarNotificacoes() {
           <Button variant="ghost" onClick={desligar} disabled={ocupado}><BellOff className="size-4" /> Desativar neste aparelho</Button>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Ative em cada aparelho que quiser receber: iPhone, Android e PC (Chrome ou Edge; no PC o aviso aparece no canto da tela mesmo com o site fechado, desde que o navegador esteja aberto ou rodando em segundo plano). Você recebe os mesmos avisos do sino (pagamentos, contas, tarefas, agenda, demandas, obras, propostas e marketing) das telas que pode ver: um resumo todo dia às 8h, sem repetir o mesmo aviso no dia.</p>
+      <p className="text-xs text-muted-foreground">Ative em cada aparelho que quiser receber: iPhone, Android e PC (Chrome ou Edge; no PC o aviso aparece no canto da tela mesmo com o site fechado, desde que o navegador esteja aberto ou rodando em segundo plano). Na hora: nova venda, cliente, proposta, pagamento recebido, conta a pagar, compromisso, demanda, tarefa e empreitada lançados por outra pessoa da equipe. Todo dia às 8h: vencimentos e atrasos (pagamentos, contas, tarefas, agenda, demandas, obras, propostas e marketing), sem repetir o mesmo aviso no dia. Só chega o que é das telas que você pode ver.</p>
     </div>
   );
 }

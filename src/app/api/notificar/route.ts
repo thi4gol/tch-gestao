@@ -1,9 +1,11 @@
 // Envia ao celular os mesmos avisos do sino. GET: agendamento diário da Vercel (protegido por CRON_SECRET).
 // POST: "enviar teste" para os aparelhos de quem está logado.
+// PUT: aviso na hora de um lançamento (venda, cliente, recebimento...) para a equipe, menos quem lançou.
 // Precisa, na Vercel: SUPABASE_SECRET_KEY, VAPID_PRIVATE_KEY e CRON_SECRET.
 import * as webpush from "web-push";
 import { alertasDoSistema, alertasPara, type BaseAlertas } from "@/lib/alertas";
-import type { Usuario } from "@/types/domain";
+import { TABELAS_EVENTO, alertaDoEvento, type TabelaEvento, type TipoEvento } from "@/lib/eventos";
+import type { Cliente, Usuario, Venda } from "@/types/domain";
 
 const URL_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://inkaoaruplybbnaggcwv.supabase.co";
 const PUBLICA = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -74,12 +76,49 @@ export async function GET(req: Request) {
   return Response.json({ enviados, avisos: registrar.length });
 }
 
-export async function POST(req: Request) {
-  if (!configurar()) return erro("Servidor sem as chaves de notificação configuradas.", 500);
+/** E-mail de quem chamou, validado no Supabase Auth; null = sessão inválida. */
+async function emailDe(req: Request): Promise<string | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   const quem = token && (await fetch(`${URL_SUPABASE}/auth/v1/user`, { headers: { apikey: PUBLICA, Authorization: `Bearer ${token}` }, cache: "no-store" }));
-  if (!quem || !quem.ok) return erro("Faça login novamente.", 401);
-  const email = String((await quem.json()).email ?? "").toLowerCase();
+  if (!quem || !quem.ok) return null;
+  return String((await quem.json()).email ?? "").toLowerCase() || null;
+}
+
+const lerUm = async <T,>(t: string, id?: string) =>
+  id ? ((await (await db(`${t}?select=dados&id=eq.${encodeURIComponent(id)}`)).json()) as { dados: T }[])[0]?.dados : undefined;
+
+export async function PUT(req: Request) {
+  if (!configurar()) return erro("Servidor sem as chaves de notificação configuradas.", 500);
+  const autorEmail = await emailDe(req);
+  if (!autorEmail) return erro("Faça login novamente.", 401);
+  const { tabela, id, evento } = (await req.json().catch(() => ({}))) as { tabela?: string; id?: string; evento?: string };
+  if (!TABELAS_EVENTO.includes(tabela as TabelaEvento) || !id || (evento !== "criado" && evento !== "recebido")) return erro("Evento inválido.", 400);
+
+  // O texto sai do registro gravado no banco, nunca do que o navegador mandou.
+  const item = await lerUm<{ id: string; clienteId?: string; vendaId?: string }>(tabela!, id);
+  if (!item) return erro("Registro não encontrado.", 404);
+  const venda = await lerUm<Venda>("vendas", item.vendaId);
+  const cliente = await lerUm<Cliente>("clientes", item.clienteId ?? venda?.clienteId);
+  const usuarios = await lerColecao<Usuario>("usuarios");
+  const autor = usuarios.find((u) => u.email?.toLowerCase() === autorEmail)?.nome ?? "";
+  const alerta = alertaDoEvento(tabela as TabelaEvento, evento as TipoEvento, item, autor, { cliente, venda });
+  if (!alerta) return Response.json({ enviados: 0 });
+
+  const inscricoes = (await (await db("push_inscricoes?select=endpoint,email,inscricao")).json()) as Inscricao[];
+  let enviados = 0;
+  for (const u of usuarios) {
+    const email = u.email?.toLowerCase();
+    if (!email || email === autorEmail || u.ativo === false || !alertasPara([alerta], u).length) continue;
+    const aparelhos = inscricoes.filter((i) => i.email === email);
+    if (aparelhos.length) enviados += await enviar(aparelhos, { titulo: alerta.texto, corpo: alerta.detalhe, href: alerta.href, tag: alerta.chave });
+  }
+  return Response.json({ enviados });
+}
+
+export async function POST(req: Request) {
+  if (!configurar()) return erro("Servidor sem as chaves de notificação configuradas.", 500);
+  const email = await emailDe(req);
+  if (!email) return erro("Faça login novamente.", 401);
   const aparelhos = (await (await db(`push_inscricoes?select=endpoint,email,inscricao&email=eq.${encodeURIComponent(email)}`)).json()) as Inscricao[];
   if (!aparelhos.length) return erro("Nenhum aparelho ativado para o seu usuário.", 404);
   const enviados = await enviar(aparelhos, { titulo: "TCH Gestão", corpo: "Notificações funcionando neste aparelho.", href: "/", tag: "teste" });
