@@ -26,7 +26,8 @@ export interface Campo {
   mais?: boolean | ((v: Valores) => boolean);
   /** Lista de sugestões para campo de texto (o usuário ainda pode digitar outro valor). */
   sugestoes?: string[];
-  ajuda?: string;
+  /** Texto de apoio abaixo do campo; pode depender dos valores do formulário. */
+  ajuda?: string | ((v: Valores) => string | null | undefined);
 }
 
 const MASCARAS: Record<string, (v: string) => string> = { tel: mascaraTelefone, cep: mascaraCep, documento: mascaraDocumento };
@@ -187,7 +188,7 @@ export function FormDrawer({ aberto, aoFechar, titulo, schema, campos, valores, 
                     <label htmlFor={id} className="text-[13px] text-muted-foreground">{c.rotulo}</label>
                     {controle}
                     {c.sugestoes && <datalist id={`${id}-sugestoes`}>{c.sugestoes.map((x) => <option key={x} value={x} />)}</datalist>}
-                    {c.ajuda && <p className="text-xs text-muted-foreground">{c.ajuda}</p>}
+                    {(() => { const t = typeof c.ajuda === "function" ? c.ajuda(atual) : c.ajuda; return t ? <p className="text-xs text-muted-foreground">{t}</p> : null; })()}
                     {erro && <p id={`${id}-erro`} role="alert" className="text-xs text-destructive">{erro}</p>}
                   </div>
                 );

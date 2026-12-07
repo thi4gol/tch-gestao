@@ -78,6 +78,7 @@ export const despesaSchema = z.object({
   numeroNota: z.string().optional(),
   numeroBoleto: z.string().optional(),
   observacoes: z.string().optional(),
+  parcelas: z.number().int("Use um número inteiro de parcelas.").min(1, "Mínimo 1 parcela.").max(120, "Máximo 120 parcelas.").optional(),
   jaPaga: z.boolean().optional(),
   formaPaga: z.string().optional(),
 });

@@ -12,9 +12,9 @@ import { Abas, Ajuda, ConfirmDialog, EmptyState, FileUploader, FiltroPeriodo, Lo
 import { DataTable, acoes, type Coluna } from "@/components/data-table";
 import { FormDrawer } from "@/components/form-drawer";
 import { cn } from "@/lib/utils";
-import { emAberto, indicadores, noPeriodo, recebidoNoPeriodo, totalItem, vendaContada, type Periodo } from "@/lib/calc";
+import { dividirParcelas, emAberto, indicadores, noPeriodo, recebidoNoPeriodo, totalItem, vendaContada, type Periodo } from "@/lib/calc";
 import { contasAReceber, despesaAberta, fluxoDeCaixa, movimentos, resultadoOperacional, serieMensal, situacaoDespesa, validarPagamentoDespesa, type Movimento } from "@/lib/financeiro";
-import { agora, diasEntre, formatarBRL, formatarData, hoje, inicioDoMes, mesCurto, somarDias, somarMeses } from "@/lib/format";
+import { agora, diasEntre, formatarBRL, formatarData, hoje, inicioDoMes, mesCurto, somarDias, somarMeses, somarMesesMesmoDia } from "@/lib/format";
 import { pode } from "@/lib/permissoes";
 import { despesaSchema, pagamentoDespesaSchema } from "@/features/schemas";
 import { situacaoPagamento, useFormas, usePainelPagamento } from "@/features/pagamentos/pagamentos";
@@ -202,6 +202,16 @@ function VisaoGeral() {
 }
 
 /** Faixa de prazo para pagamento, usada na coluna e no filtro "Prazo". */
+/** Prévia do parcelamento: "3x de R$ 100,00 — vencimentos 10/01, 10/02, 10/03". */
+function resumoParcelas(total: number | undefined, parcelas: number | undefined, vencimento: string | undefined): string | null {
+  const n = Math.floor(parcelas ?? 1);
+  if (!total || n < 2 || n > 120) return null;
+  const v = dividirParcelas(total, n);
+  const datas = vencimento ? Array.from({ length: Math.min(n, 4) }, (_, i) => formatarData(somarMesesMesmoDia(vencimento, i)).slice(0, 5)).join(", ") + (n > 4 ? "…" : "") : "";
+  const valor = v[0] === v[n - 1] ? `${n}x de ${formatarBRL(v[0])}` : `${n}x de ${formatarBRL(v[n - 1])} (as primeiras com ${formatarBRL(v[0])} pelo arredondamento)`;
+  return `${valor}${datas ? ` · vencimentos ${datas}` : ""}. Serão criadas ${n} contas.`;
+}
+
 function faixaPrazo(vencimento: string, aberto: number, d: string): string {
   if (aberto <= 0) return "Quitada";
   const dias = diasEntre(d, vencimento);
@@ -312,14 +322,15 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
         aberto={!!editar} aoFechar={() => setEditar(null)} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
         campos={[
           { nome: "descricao", rotulo: "Descrição" },
-          { nome: "valor", rotulo: "Valor", tipo: "dinheiro", largura: "meia" },
-          { nome: "vencimento", rotulo: "Vencimento", tipo: "data", largura: "meia" },
+          { nome: "valor", rotulo: atual ? "Valor" : "Valor total", tipo: "dinheiro", largura: "meia" },
+          { nome: "vencimento", rotulo: atual ? "Vencimento" : "Vencimento (1ª parcela)", tipo: "data", largura: "meia" },
+          { nome: "parcelas", rotulo: "Nº de parcelas", tipo: "numero", largura: "meia", quando: () => !atual, ajuda: (v) => resumoParcelas(v.valor, v.parcelas, v.vencimento) ?? "Deixe 1 (ou vazio) para conta à vista." },
           { nome: "numeroNota", rotulo: "Nº da nota fiscal", largura: "meia" },
           { nome: "numeroBoleto", rotulo: "Nº do boleto (linha digitável)", largura: "meia" },
           { nome: "categoria", rotulo: "Categoria", tipo: "select", opcoes: categorias, largura: "meia" },
           { nome: "empresa", rotulo: "Empresa", tipo: "select", opcoes: EMPRESAS, largura: "meia" },
-          { nome: "jaPaga", rotulo: "Já está paga (registra o pagamento hoje)", tipo: "check", quando: () => !atual },
-          { nome: "formaPaga", rotulo: "Forma do pagamento", tipo: "select", opcoes: formas, largura: "meia", quando: (v) => !atual && !!v.jaPaga },
+          { nome: "jaPaga", rotulo: "Já está paga (registra o pagamento hoje)", tipo: "check", quando: (v) => !atual && !((v.parcelas ?? 1) > 1) },
+          { nome: "formaPaga", rotulo: "Forma do pagamento", tipo: "select", opcoes: formas, largura: "meia", quando: (v) => !atual && !!v.jaPaga && !((v.parcelas ?? 1) > 1) },
           { nome: "fornecedor", rotulo: "Fornecedor", largura: "meia", sugestoes: nomesFornecedores, ajuda: "Escolha um fornecedor cadastrado ou digite outro." },
           { nome: "competencia", rotulo: "Competência", tipo: "data", largura: "meia", mais: true, ajuda: "Data a que a despesa pertence, para o resultado. Padrão: hoje." },
           { nome: "responsavel", rotulo: "Responsável", largura: "meia", mais: true },
@@ -340,7 +351,19 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
             const pago = x.jaPaga
               ? { valorPago: x.valor, pagoEm: d, forma: x.formaPaga || "Pix", historico: [registro, { em: agora(), texto: `Pago ${formatarBRL(x.valor)} (${x.formaPaga || "Pix"}) em ${formatarData(d)} por ${usuario?.nome ?? ""}` }] }
               : { valorPago: 0, historico: [registro] };
-            await repos.despesas.create({ ...dados, codigo: proximoCodigo("D", despesas), ...pago });
+            const n = Math.max(1, Math.floor(x.parcelas ?? 1));
+            if (n === 1) await repos.despesas.create({ ...dados, codigo: proximoCodigo("D", despesas), ...pago });
+            else {
+              // Parcelado: o valor total é dividido igualmente (centavos que sobram vão nas primeiras) e cada parcela vence um mês depois da anterior.
+              const valores = dividirParcelas(x.valor, n);
+              const criadas: { codigo: string }[] = [...despesas];
+              for (let i = 0; i < n; i++) {
+                const codigo = proximoCodigo("D", criadas);
+                criadas.push({ codigo });
+                await repos.despesas.create({ ...dados, descricao: `${x.descricao} (${i + 1}/${n})`, valor: valores[i], vencimento: somarMesesMesmoDia(x.vencimento, i), codigo, valorPago: 0, historico: [{ ...registro, texto: `${registro.texto} · parcela ${i + 1} de ${n} de ${formatarBRL(x.valor)}` }] });
+              }
+              toast.success(`${n} parcelas criadas.`);
+            }
           }
         }}
         extra={atual && (

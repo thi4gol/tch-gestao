@@ -67,6 +67,13 @@ export function somarMeses(d: Data, n: number): Data {
   return deUTC(new Date(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + n, 1)));
 }
 
+/** Mesmo dia, n meses depois (dia 31 vira o último dia do mês quando ele não existe). Para vencimentos de parcelas. */
+export function somarMesesMesmoDia(d: Data, n: number): Data {
+  const u = paraUTC(d);
+  const ultimo = new Date(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + n + 1, 0)).getUTCDate();
+  return deUTC(new Date(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + n, Math.min(u.getUTCDate(), ultimo))));
+}
+
 export const inicioDaSemana = (d: Data): Data => somarDias(d, -diaDaSemana(d));
 export const diasEntre = (de: Data, ate: Data): number => Math.round((paraUTC(ate).getTime() - paraUTC(de).getTime()) / 86400000);
 export const inicioDoTrimestre = (d: Data): Data => `${d.slice(0, 5)}${String(Math.floor((Number(d.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, "0")}-01`;
