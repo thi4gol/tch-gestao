@@ -49,10 +49,10 @@ export async function GET(req: Request) {
   if (!inscricoes.length) return Response.json({ enviados: 0 });
 
   const d = hojeSP();
-  const [usuarios, pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas] = await Promise.all(
-    ["usuarios", "pagamentos", "vendas", "compromissos", "tarefas", "empreitadas", "publicacoes", "despesas", "demandas", "propostas"].map((t) => lerColecao<unknown>(t)),
+  const [usuarios, pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, produtos, estoque] = await Promise.all(
+    ["usuarios", "pagamentos", "vendas", "compromissos", "tarefas", "empreitadas", "publicacoes", "despesas", "demandas", "propostas", "produtos", "estoque"].map((t) => lerColecao<unknown>(t)),
   );
-  const todos = alertasDoSistema({ pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas } as BaseAlertas, d);
+  const todos = alertasDoSistema({ pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, produtos, estoque } as BaseAlertas, d);
   const jaEnviados = new Set(((await (await db(`push_enviados?select=email,chave&dia=eq.${d}`)).json()) as { email: string; chave: string }[]).map((x) => `${x.email}|${x.chave}`));
 
   let enviados = 0;

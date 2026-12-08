@@ -5,8 +5,9 @@ import { despesaAberta } from "./financeiro";
 import { demandaAtrasada, demandaVenceHoje } from "./gestao";
 import { formatarBRL, formatarData, somarDias } from "./format";
 import { podeVer } from "./permissoes";
+import { saldosEstoque } from "./estoque";
 import { responsaveisDe } from "./tarefas";
-import type { Compromisso, Data, Demanda, Despesa, Empreitada, Pagamento, Proposta, Publicacao, Tarefa, Usuario, Venda } from "@/types/domain";
+import type { MovimentoEstoque, ProdutoServico, Compromisso, Data, Demanda, Despesa, Empreitada, Pagamento, Proposta, Publicacao, Tarefa, Usuario, Venda } from "@/types/domain";
 
 export interface Alerta {
   /** Identifica o alerta no dia, para não notificar a mesma coisa duas vezes. */
@@ -21,7 +22,7 @@ export interface Alerta {
 
 export interface BaseAlertas {
   pagamentos: Pagamento[]; vendas: Venda[]; compromissos: Compromisso[]; tarefas: Tarefa[]; empreitadas: Empreitada[];
-  publicacoes: Publicacao[]; despesas?: Despesa[]; demandas?: Demanda[]; propostas?: Proposta[];
+  publicacoes: Publicacao[]; despesas?: Despesa[]; demandas?: Demanda[]; propostas?: Proposta[]; produtos?: ProdutoServico[]; estoque?: MovimentoEstoque[];
 }
 
 export function alertasDoSistema(b: BaseAlertas, d: Data): Alerta[] {
@@ -61,6 +62,10 @@ export function alertasDoSistema(b: BaseAlertas, d: Data): Alerta[] {
   for (const p of b.publicacoes) {
     if (p.status === "revisao") add({ chave: `pub-rev-${p.id}`, texto: `Aguardando revisão: ${p.titulo}`, detalhe: formatarData(p.data), href: "/marketing/calendario", critico: false });
     if (p.data < d && p.status !== "publicado" && p.status !== "cancelado") add({ chave: `pub-atr-${p.id}`, texto: `Publicação atrasada: ${p.titulo}`, detalhe: formatarData(p.data), href: "/marketing/calendario", critico: true });
+  }
+  for (const e of saldosEstoque(b.produtos ?? [], b.estoque ?? [], b.vendas)) {
+    if (e.saldo < 0) add({ chave: `est-neg-${e.produto.id}`, texto: `Estoque negativo: ${e.produto.nome}`, detalhe: `${e.saldo} ${e.produto.unidade}: vendido mais do que há em estoque`, href: "/estoque", critico: true });
+    else if (e.baixo) add({ chave: `est-baixo-${e.produto.id}`, texto: e.saldo === 0 ? `Sem estoque: ${e.produto.nome}` : `Estoque baixo: ${e.produto.nome}`, detalhe: `${e.saldo} ${e.produto.unidade} (mínimo ${e.produto.estoqueMinimo})`, href: "/estoque", critico: false });
   }
   return lista.sort((a, b2) => Number(b2.critico) - Number(a.critico));
 }

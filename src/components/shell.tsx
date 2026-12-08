@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  Bell, BookOpen, BriefcaseBusiness, CalendarDays, FolderOpen, Plus, ChartColumn, Clapperboard, FileText, Gauge, HardHat, Landmark, ListChecks, LogOut, Menu, Moon, PanelLeft, Search, Settings, ShoppingBag, Sun, Truck, Users, type LucideIcon,
+  Bell, BookOpen, BriefcaseBusiness, CalendarDays, FolderOpen, Plus, ChartColumn, Clapperboard, FileText, Gauge, HardHat, Landmark, Boxes, ListChecks, LogOut, Menu, Moon, PanelLeft, Search, Settings, ShoppingBag, Sun, Truck, Users, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +23,7 @@ import { PAPEIS } from "@/types/domain";
 const GRUPOS: { titulo: string; itens: { href: string; label: string; icon: LucideIcon }[] }[] = [
   { titulo: "Principal", itens: [{ href: "/dashboard", label: "Visão Geral", icon: Gauge }, { href: "/gestao", label: "Painel do Gestor", icon: BriefcaseBusiness }, { href: "/agenda", label: "Agenda", icon: CalendarDays }] },
   { titulo: "Comercial", itens: [{ href: "/vendas", label: "Vendas", icon: ShoppingBag }, { href: "/clientes", label: "Clientes", icon: Users }, { href: "/propostas", label: "Propostas", icon: FileText }, { href: "/vendedores", label: "Vendedores", icon: BriefcaseBusiness }, { href: "/catalogo", label: "Catálogo", icon: BookOpen }] },
-  { titulo: "Operações", itens: [{ href: "/empreitadas", label: "Empreitadas e Serviços", icon: HardHat }, { href: "/tarefas", label: "Tarefas", icon: ListChecks }] },
+  { titulo: "Operações", itens: [{ href: "/empreitadas", label: "Empreitadas e Serviços", icon: HardHat }, { href: "/estoque", label: "Estoque", icon: Boxes }, { href: "/tarefas", label: "Tarefas", icon: ListChecks }] },
   { titulo: "Marketing", itens: [{ href: "/marketing/calendario", label: "Calendário Editorial", icon: CalendarDays }, { href: "/marketing/conteudos", label: "Conteúdos", icon: Clapperboard }] },
   { titulo: "Gestão", itens: [{ href: "/fornecedores", label: "Fornecedores", icon: Truck }, { href: "/financeiro", label: "Financeiro", icon: Landmark }, { href: "/relatorios", label: "Relatórios", icon: ChartColumn }, { href: "/documentos", label: "Documentos", icon: FolderOpen }] },
 ];
@@ -107,11 +107,11 @@ function Navegacao({ recolhida, aoNavegar }: { recolhida: boolean; aoNavegar?: (
 function useAlertas() {
   const dados = useDados();
   const eu = useUsuarioAtual();
-  const { pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas } = dados;
+  const { pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, produtos, estoque } = dados;
   return useMemo(() => {
-    const todos = alertasDoSistema({ pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas }, hoje());
+    const todos = alertasDoSistema({ pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, produtos, estoque }, hoje());
     return eu ? alertasPara(todos, eu) : todos;
-  }, [pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, eu]);
+  }, [pagamentos, vendas, compromissos, tarefas, empreitadas, publicacoes, despesas, demandas, propostas, produtos, estoque, eu]);
 }
 
 function BuscaGlobal({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {

@@ -74,6 +74,8 @@ export interface ItemValor {
   custoEstimado?: Centavos;
   /** Referência comercial do produto. */
   codigo?: string;
+  /** Produto do catálogo de onde o item veio: usado para dar baixa no estoque. */
+  produtoId?: ID;
   especificacoes?: string;
   acabamento?: string;
   /** URL pública da imagem do produto, quando houver. */
@@ -516,6 +518,21 @@ export interface ProdutoServico extends Entidade {
   precoAprovado: boolean;
   /** Variações com preço próprio (ex.: madeira do deck). A escolhida vai para o "acabamento" do item. */
   opcoes?: { nome: string; preco: Centavos }[];
+  /** Produto com estoque controlado: aparece na aba Estoque e sofre baixa nas vendas. */
+  controlaEstoque?: boolean;
+  /** Abaixo desta quantidade o sistema avisa para repor. */
+  estoqueMinimo?: number;
+}
+
+/** Entrada, saída manual ou ajuste de inventário. As vendas dão baixa sozinhas (não geram movimento). */
+export interface MovimentoEstoque extends Entidade {
+  produtoId: ID;
+  tipo: "entrada" | "saida" | "ajuste";
+  /** Entrada/saída: quantidade positiva. Ajuste: diferença aplicada (pode ser negativa). */
+  quantidade: number;
+  data: Data;
+  motivo?: string;
+  responsavel: string;
 }
 
 export interface Config extends Entidade {

@@ -169,7 +169,7 @@ export function criarDemonstracao(): Dados {
 
   return {
     clientes, vendas, pagamentos, despesas, documentos: [], anexos: [], empreitadas, compromissos, publicacoes, tarefas, demandas, propostas, usuarios, produtos,
-    config: [configPadrao()], vendedores: [], fornecedores: [],
+    config: [configPadrao()], vendedores: [], fornecedores: [], estoque: [],
     atividades: [{ ...base("h1"), texto: "Dados de demonstração carregados", href: "/configuracoes" }],
   };
 }

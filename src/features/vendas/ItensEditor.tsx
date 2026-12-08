@@ -38,7 +38,7 @@ export function ItensEditor({ itens, aoMudar, erros = {}, mostrarCusto = true }:
           <label className={cn(rotulo, "col-span-2 lg:col-span-3")}>Produto ou serviço
             <input list={`produtos-${i.id}`} className={classeCampo} value={i.descricao} aria-invalid={!!erros[`${n}.descricao`] || undefined} onChange={(e) => {
               const p = produtos.find((x) => x.nome === e.target.value);
-              mudar(i.id, p ? { descricao: p.nome, categoria: p.categoria, unidade: p.unidade, valorUnitario: p.precoReferencia, custoEstimado: p.custoReferencia ?? i.custoEstimado, codigo: p.codigo ?? i.codigo, especificacoes: p.descricao ?? i.especificacoes, imagem: p.imagem ?? i.imagem, ...(p.opcoes?.length ? { acabamento: p.opcoes[0].nome, valorUnitario: p.opcoes[0].preco } : {}) } : { descricao: e.target.value });
+              mudar(i.id, p ? { produtoId: p.id, descricao: p.nome, categoria: p.categoria, unidade: p.unidade, valorUnitario: p.precoReferencia, custoEstimado: p.custoReferencia ?? i.custoEstimado, codigo: p.codigo ?? i.codigo, especificacoes: p.descricao ?? i.especificacoes, imagem: p.imagem ?? i.imagem, ...(p.opcoes?.length ? { acabamento: p.opcoes[0].nome, valorUnitario: p.opcoes[0].preco } : {}) } : { descricao: e.target.value, produtoId: undefined });
             }} />
             {erros[`${n}.descricao`] && <span role="alert" className="text-xs text-destructive">{erros[`${n}.descricao`]}</span>}
           </label>

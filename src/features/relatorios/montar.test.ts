@@ -4,7 +4,7 @@ import { configPadrao } from "@/services/seed";
 import type { Cliente, Proposta, Publicacao, Tarefa, Venda } from "@/types/domain";
 import { celulaTexto, montarRelatorio } from "./montar";
 
-const vazio = { clientes: [], vendas: [], pagamentos: [], despesas: [], documentos: [], anexos: [], empreitadas: [], compromissos: [], publicacoes: [], tarefas: [], demandas: [], propostas: [], atividades: [], usuarios: [], produtos: [], config: [], vendedores: [], fornecedores: [] } as Dados;
+const vazio = { clientes: [], vendas: [], pagamentos: [], despesas: [], documentos: [], anexos: [], empreitadas: [], compromissos: [], publicacoes: [], tarefas: [], demandas: [], propostas: [], atividades: [], usuarios: [], produtos: [], config: [], vendedores: [], fornecedores: [], estoque: [] } as Dados;
 const pub = (id: string, data: string, x: Partial<Publicacao>) => ({ id, criadoEm: "", atualizadoEm: "", titulo: id, rede: "Instagram", formato: "Reels", categoria: "Produtos", data, hora: "10:00", responsavel: "A", status: "publicado", ...x }) as Publicacao;
 
 describe("relatório de marketing", () => {

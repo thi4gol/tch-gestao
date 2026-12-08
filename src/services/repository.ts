@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { agora } from "@/lib/format";
 import { TABELAS_EVENTO, type TipoEvento } from "@/lib/eventos";
 import type {
-  Anexo, Atividade, Cliente, Compromisso, Config, Demanda, Despesa, DocumentoGerado, Empreitada, Entidade, ID, Pagamento, ProdutoServico, Proposta, Publicacao, Tarefa, Usuario, Venda, Vendedor, Fornecedor,
+  Anexo, Atividade, Cliente, Compromisso, Config, Demanda, Despesa, DocumentoGerado, Empreitada, Entidade, ID, Pagamento, ProdutoServico, Proposta, Publicacao, Tarefa, Usuario, Venda, Vendedor, Fornecedor, MovimentoEstoque,
 } from "@/types/domain";
 import { criarDemonstracao, configPadrao } from "./seed";
 import { modoNuvem, supabase } from "./supabase";
@@ -44,12 +44,13 @@ export interface Dados {
   config: Config[];
   vendedores: Vendedor[];
   fornecedores: Fornecedor[];
+  estoque: MovimentoEstoque[];
 }
 
 const CHAVE = "tch-gestao-demonstracao-v1";
 const VAZIO: Dados = {
   clientes: [], vendas: [], pagamentos: [], despesas: [], documentos: [], anexos: [], empreitadas: [], compromissos: [], publicacoes: [],
-  tarefas: [], demandas: [], propostas: [], atividades: [], usuarios: [], produtos: [], config: [], vendedores: [], fornecedores: [],
+  tarefas: [], demandas: [], propostas: [], atividades: [], usuarios: [], produtos: [], config: [], vendedores: [], fornecedores: [], estoque: [],
 };
 const TABELAS = Object.keys(VAZIO) as (keyof Dados)[];
 
@@ -305,6 +306,7 @@ export const repos = {
   config: criarRepo("config"),
   vendedores: criarRepo("vendedores"),
   fornecedores: criarRepo("fornecedores"),
+  estoque: criarRepo("estoque"),
 };
 
 const assinar = (o: () => void) => {

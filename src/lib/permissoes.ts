@@ -38,6 +38,7 @@ export const TELAS: { href: string; label: string; grupo: string }[] = [
   { href: "/vendedores", label: "Vendedores", grupo: "Comercial" },
   { href: "/catalogo", label: "Catálogo", grupo: "Comercial" },
   { href: "/empreitadas", label: "Empreitadas e Serviços", grupo: "Operações" },
+  { href: "/estoque", label: "Estoque", grupo: "Operações" },
   { href: "/tarefas", label: "Tarefas", grupo: "Operações" },
   { href: "/marketing/calendario", label: "Calendário Editorial", grupo: "Marketing" },
   { href: "/marketing/conteudos", label: "Conteúdos", grupo: "Marketing" },
