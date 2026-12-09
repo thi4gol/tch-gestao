@@ -23,14 +23,14 @@ const minimoSchema = z.object({ minimo: z.number().min(0, "Não pode ser negativ
 type Acao = { tipo: "entrada" | "saida" | "ajuste" | "minimo" | "historico"; s: SaldoEstoque };
 
 export default function EstoquePage() {
-  const { pronto, produtos, estoque, vendas } = useDados();
+  const { pronto, produtos, estoque, vendas, despesas } = useDados();
   const usuario = useUsuarioAtual();
   const [adicionar, setAdicionar] = useState(false);
   const [acao, setAcao] = useState<Acao | null>(null);
   const [remover, setRemover] = useState<ProdutoServico | null>(null);
   if (!pronto) return <LoadingState />;
 
-  const saldos = saldosEstoque(produtos, estoque, vendas);
+  const saldos = saldosEstoque(produtos, estoque, vendas, despesas);
   const linhas = saldos.map((s) => ({
     id: s.produto.id, s, nome: s.produto.nome, codigo: s.produto.codigo ?? "", categoria: s.produto.categoria, unidade: s.produto.unidade,
     saldo: s.saldo, minimo: s.produto.estoqueMinimo ?? null, vendido: s.vendido, valor: Math.max(0, s.saldo) * (s.produto.custoReferencia ?? 0),
@@ -63,7 +63,7 @@ export default function EstoquePage() {
   ];
 
   const p = acao?.s.produto;
-  const historico = p ? extratoDoProduto(p, estoque, vendas) : [];
+  const historico = p ? extratoDoProduto(p, estoque, vendas, despesas) : [];
 
   return (
     <>
@@ -94,7 +94,7 @@ export default function EstoquePage() {
           const prod = produtos.find((y) => y.id === x.produtoId)!;
           await repos.produtos.update(prod.id, { controlaEstoque: true, estoqueMinimo: x.minimo });
           // Vendas já confirmadas desse produto também contam; a quantidade informada é o que há hoje na prateleira.
-          const vendidoAntes = saldosEstoque([{ ...prod, controlaEstoque: true }], estoque, vendas)[0];
+          const vendidoAntes = saldosEstoque([{ ...prod, controlaEstoque: true }], estoque, vendas, despesas)[0];
           const diferenca = x.inicial - vendidoAntes.saldo;
           if (diferenca !== 0) await lancar(prod, "ajuste", diferenca, hoje(), "Contagem inicial");
           toast.success(`${prod.nome} agora tem estoque controlado.`);
@@ -138,7 +138,7 @@ export default function EstoquePage() {
         aberto={acao?.tipo === "historico"} aoFechar={() => setAcao(null)} titulo={`Histórico: ${p?.nome ?? ""}`} schema={z.object({})} valores={{}} campos={[]} rotuloSalvar="Fechar" salvar={async () => {}}
         extra={acao?.tipo === "historico" && (
           <div className="flex flex-col text-sm">
-            <div className="pb-2 text-muted-foreground">Em estoque: <strong className="text-title">{qtd(acao.s.saldo)} {p?.unidade}</strong> · entradas {qtd(acao.s.entradas)} · vendido {qtd(acao.s.vendido)}</div>
+            <div className="pb-2 text-muted-foreground">Em estoque: <strong className="text-title">{qtd(acao.s.saldo)} {p?.unidade}</strong> · entradas {qtd(acao.s.entradas + acao.s.comprado)} · vendido {qtd(acao.s.vendido)}</div>
             {historico.length === 0 && <div className="text-muted-foreground">Sem movimentos.</div>}
             {historico.map((h, i) => (
               <div key={i} className="flex items-center justify-between gap-3 border-t py-2">

@@ -47,7 +47,8 @@ export function FormDrawer({ aberto, aoFechar, titulo, schema, campos, valores, 
   salvar: (dados: Valores) => Promise<void> | void;
   rotuloSalvar?: string;
   aviso?: (v: Valores) => string | null;
-  extra?: React.ReactNode;
+  /** Conteúdo extra abaixo dos campos; como função, recebe os valores atuais e como alterar um campo. */
+  extra?: React.ReactNode | ((v: Valores, definir: (campo: string, valor: unknown) => void) => React.ReactNode);
   /** Ao mudar um campo, devolve outros campos a completar (ex.: escolher a venda traz cliente e endereço). */
   preencher?: (campo: string, v: Valores) => Valores | null;
 }) {
@@ -206,7 +207,7 @@ export function FormDrawer({ aberto, aoFechar, titulo, schema, campos, valores, 
               );
               })()}
               {textoAviso && <p role="status" className="border-t-2 border-destructive pt-2 text-sm sm:col-span-2"><strong className="font-medium text-destructive">Atenção: </strong>{textoAviso}</p>}
-              {extra && <div className="sm:col-span-2">{extra}</div>}
+              {extra && <div className="sm:col-span-2">{typeof extra === "function" ? extra(atual, (campo, valor) => setValue(campo, valor, { shouldDirty: true, shouldValidate: true })) : extra}</div>}
             </div>
             <div className="sticky bottom-0 mt-auto flex justify-end gap-2 border-t bg-popover px-6 py-3">
               <Button type="button" variant="ghost" onClick={tentarFechar}>Cancelar</Button>

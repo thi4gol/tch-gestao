@@ -63,7 +63,7 @@ export function alertasDoSistema(b: BaseAlertas, d: Data): Alerta[] {
     if (p.status === "revisao") add({ chave: `pub-rev-${p.id}`, texto: `Aguardando revisão: ${p.titulo}`, detalhe: formatarData(p.data), href: "/marketing/calendario", critico: false });
     if (p.data < d && p.status !== "publicado" && p.status !== "cancelado") add({ chave: `pub-atr-${p.id}`, texto: `Publicação atrasada: ${p.titulo}`, detalhe: formatarData(p.data), href: "/marketing/calendario", critico: true });
   }
-  for (const e of saldosEstoque(b.produtos ?? [], b.estoque ?? [], b.vendas)) {
+  for (const e of saldosEstoque(b.produtos ?? [], b.estoque ?? [], b.vendas, b.despesas ?? [])) {
     if (e.saldo < 0) add({ chave: `est-neg-${e.produto.id}`, texto: `Estoque negativo: ${e.produto.nome}`, detalhe: `${e.saldo} ${e.produto.unidade}: vendido mais do que há em estoque`, href: "/estoque", critico: true });
     else if (e.baixo) add({ chave: `est-baixo-${e.produto.id}`, texto: e.saldo === 0 ? `Sem estoque: ${e.produto.nome}` : `Estoque baixo: ${e.produto.nome}`, detalhe: `${e.saldo} ${e.produto.unidade} (mínimo ${e.produto.estoqueMinimo})`, href: "/estoque", critico: false });
   }

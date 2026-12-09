@@ -17,6 +17,10 @@ describe("estoque", () => {
     ]);
     expect(s).toMatchObject({ vendido: 4, saldo: 4, baixo: false });
   });
+  it("notas de compra com itens entram no estoque; canceladas não", () => {
+    const nota = (cancelada: boolean) => ({ id: String(cancelada), codigo: "D", cancelada, itens: [{ produtoId: "p1", quantidade: 4, valorUnitario: 10 }] }) as never;
+    expect(saldoDoProduto(prod, [], [], [nota(false), nota(true)])).toMatchObject({ comprado: 4, saldo: 4 });
+  });
   it("avisa quando chega no mínimo", () => {
     expect(saldoDoProduto(prod, [mov("entrada", 2)], []).baixo).toBe(true);
   });

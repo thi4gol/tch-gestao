@@ -20,7 +20,8 @@ import { despesaSchema, pagamentoDespesaSchema } from "@/features/schemas";
 import { situacaoPagamento, useFormas, usePainelPagamento } from "@/features/pagamentos/pagamentos";
 import { PainelRelatorio } from "@/features/relatorios/RelatoriosPage";
 import { proximoCodigo, repos, useConfig, useDados, useUsuarioAtual } from "@/services/repository";
-import { CATEGORIAS_DESPESA, type Despesa } from "@/types/domain";
+import { CATEGORIAS_DESPESA, type Despesa, type ItemNota } from "@/types/domain";
+import { ItensNota } from "./ItensNota";
 
 type Aba = "visao" | "receber" | "pagar" | "fluxo" | "lancamentos" | "conciliacao" | "resultados";
 const ABAS: { id: Aba; label: string }[] = [
@@ -283,6 +284,7 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
     : null));
   const nomesFornecedores = fornecedores.filter((f) => f.ativo).map((f) => f.nome).sort();
   const [pagar, setPagar] = useState<Despesa | null>(null);
+  const [itensNota, setItensNota] = useState<ItemNota[]>([]);
   const [cancelar, setCancelar] = useState<Despesa | null>(null);
   const d = hoje();
   const categorias = [...CATEGORIAS_DESPESA, ...cfg.categoriasDespesa.filter((c) => !(CATEGORIAS_DESPESA as readonly string[]).includes(c))];
@@ -304,7 +306,7 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
     { id: "situacao", header: "Situação", accessorFn: (l) => l.situacao.texto, cell: ({ row }) => <StatusBadge texto={row.original.situacao.texto} tom={row.original.situacao.tom} />, meta: { filtro: "opcoes" } },
     acoes<Linha>((l) => [
       ...(podeRegistrar && l.aberto > 0 ? [{ rotulo: "Registrar pagamento", aoClicar: () => setPagar(despesas.find((x) => x.id === l.id)!) }] : []),
-      { rotulo: "Editar, anexos e histórico", aoClicar: () => setEditar(despesas.find((x) => x.id === l.id)!) },
+      { rotulo: "Editar, anexos e histórico", aoClicar: () => { const c = despesas.find((x) => x.id === l.id)!; setItensNota(c.itens ?? []); setEditar(c); } },
       ...(podeRegistrar && !l.cancelada ? [{ rotulo: "Cancelar conta", perigo: true, aoClicar: () => setCancelar(despesas.find((x) => x.id === l.id)!) }] : []),
       ...(podeRegistrar ? [{ rotulo: "Excluir conta", perigo: true, aoClicar: () => ex.pedir("despesas", l.id, l.descricao) }] : []),
     ]),
@@ -319,7 +321,7 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
         vazio={<EmptyState titulo="Nenhuma conta a pagar" descricao="Registre fornecedores, fretes, aluguel, impostos e outras despesas."><Button disabled={!podeRegistrar} onClick={() => setEditar({ competencia: d, vencimento: d, responsavel: usuario?.nome ?? "", categoria: categorias[0] })}>Registrar despesa</Button></EmptyState>}
       />
       <FormDrawer
-        aberto={!!editar} aoFechar={() => setEditar(null)} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
+        aberto={!!editar} aoFechar={() => { setEditar(null); setItensNota([]); }} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
         campos={[
           { nome: "descricao", rotulo: "Descrição" },
           { nome: "valor", rotulo: atual ? "Valor" : "Valor total", tipo: "dinheiro", largura: "meia" },
@@ -341,10 +343,12 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
         salvar={async (x) => {
           if (!podeRegistrar) throw new Error("Seu perfil não registra despesas.");
           const dados = { descricao: x.descricao, categoria: x.categoria, empresa: x.empresa || "TCH Experiência", fornecedor: x.fornecedor || undefined, valor: x.valor, competencia: x.competencia, vencimento: x.vencimento, responsavel: x.responsavel, vendaId: x.vendaId || undefined, empreitadaId: x.empreitadaId || undefined, numeroNota: x.numeroNota || undefined, numeroBoleto: x.numeroBoleto || undefined, observacoes: x.observacoes || undefined };
+          const itens = itensNota.filter((i) => i.produtoId && i.quantidade > 0);
+          if (itensNota.some((i) => !i.produtoId)) throw new Error("Escolha o produto de cada item da nota (ou remova a linha vazia).");
           if (atual) {
             if (x.valor < atual.valorPago) throw new Error("O valor não pode ficar menor que o já pago.");
             const mudou = [x.valor !== atual.valor && `valor ${formatarBRL(atual.valor)} → ${formatarBRL(x.valor)}`, x.vencimento !== atual.vencimento && `vencimento ${formatarData(atual.vencimento)} → ${formatarData(x.vencimento)}`].filter(Boolean).join(", ");
-            await repos.despesas.update(atual.id, { ...dados, historico: [...atual.historico, { em: agora(), texto: `Editada${mudou ? `: ${mudou}` : ""} por ${usuario?.nome ?? ""}` }] });
+            await repos.despesas.update(atual.id, { ...dados, itens: itens.length ? itens : undefined, historico: [...atual.historico, { em: agora(), texto: `Editada${mudou ? `: ${mudou}` : ""} por ${usuario?.nome ?? ""}` }] });
           } else {
             const registro = { em: agora(), texto: `Registrada por ${usuario?.nome ?? ""}` };
             // Compra de balcão: conta e pagamento nascem juntos, só com a marcação explícita.
@@ -352,7 +356,8 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
               ? { valorPago: x.valor, pagoEm: d, forma: x.formaPaga || "Pix", historico: [registro, { em: agora(), texto: `Pago ${formatarBRL(x.valor)} (${x.formaPaga || "Pix"}) em ${formatarData(d)} por ${usuario?.nome ?? ""}` }] }
               : { valorPago: 0, historico: [registro] };
             const n = Math.max(1, Math.floor(x.parcelas ?? 1));
-            if (n === 1) await repos.despesas.create({ ...dados, codigo: proximoCodigo("D", despesas), ...pago });
+            const comItens = itens.length ? { itens } : {};
+            if (n === 1) await repos.despesas.create({ ...dados, ...comItens, codigo: proximoCodigo("D", despesas), ...pago });
             else {
               // Parcelado: o valor total é dividido igualmente (centavos que sobram vão nas primeiras) e cada parcela vence um mês depois da anterior.
               const valores = dividirParcelas(x.valor, n);
@@ -360,17 +365,20 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
               for (let i = 0; i < n; i++) {
                 const codigo = proximoCodigo("D", criadas);
                 criadas.push({ codigo });
-                await repos.despesas.create({ ...dados, descricao: `${x.descricao} (${i + 1}/${n})`, valor: valores[i], vencimento: somarMesesMesmoDia(x.vencimento, i), codigo, valorPago: 0, historico: [{ ...registro, texto: `${registro.texto} · parcela ${i + 1} de ${n} de ${formatarBRL(x.valor)}` }] });
+                await repos.despesas.create({ ...dados, descricao: `${x.descricao} (${i + 1}/${n})`, valor: valores[i], vencimento: somarMesesMesmoDia(x.vencimento, i), codigo, valorPago: 0, ...(i === 0 ? comItens : {}), historico: [{ ...registro, texto: `${registro.texto} · parcela ${i + 1} de ${n} de ${formatarBRL(x.valor)}` }] });
               }
               toast.success(`${n} parcelas criadas.`);
             }
           }
         }}
-        extra={atual && (
+        extra={(v, definir) => (
           <div className="flex flex-col gap-3">
+            <ItensNota itens={itensNota} mudar={setItensNota} valorNota={v.valor as number | undefined} usarSoma={(soma) => definir("valor", soma)} />
+            {atual && <>
             <FileUploader de="despesa" deId={atual.id} categorias={["Boleto", "Nota fiscal", "Comprovante", "Contrato", "Outro"]} />
             <div className="text-sm font-medium text-title">Histórico</div>
             {atual.historico.map((h, i) => <div key={i} className="border-t py-1.5 text-sm"><span className="text-muted-foreground">{formatarData(h.em.slice(0, 10))} · </span>{h.texto}</div>)}
+            </>}
           </div>
         )}
       />

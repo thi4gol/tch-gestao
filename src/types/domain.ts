@@ -242,7 +242,15 @@ export interface Despesa extends Entidade {
   cancelada?: boolean;
   conciliado?: boolean;
   observacoes?: string;
+  /** Itens da nota: produtos com estoque controlado entram no estoque enquanto a conta não for cancelada/excluída. */
+  itens?: ItemNota[];
   historico: { em: DataHora; texto: string }[];
+}
+
+export interface ItemNota {
+  produtoId: ID;
+  quantidade: number;
+  valorUnitario: Centavos;
 }
 
 export const TIPOS_DOCUMENTO = {
