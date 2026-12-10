@@ -84,7 +84,10 @@ function EmpreitadaDrawer({ aberto, aoFechar, empreitada, aoCriar }: { aberto: b
         const { prevMao, prevMat, prevDesl, prevOut, realMao, realMat, realDesl, realOut, ...v } = limpar(bruto);
         const dados = { ...v, ...datasReais(v.status, v, hoje()), previsto: { maoDeObra: prevMao, materiais: prevMat, deslocamento: prevDesl, outras: prevOut }, realizado: { maoDeObra: realMao, materiais: realMat, deslocamento: realDesl, outras: realOut } };
         if (empreitada) await repos.empreitadas.update(empreitada.id, dados as Partial<Empreitada>);
-        else aoCriar?.(await repos.empreitadas.create({ ...dados, codigo: proximoCodigo("E", empreitadas), dias: [], checklist: {}, pendencias: [] } as unknown as NovoRegistro<Empreitada>));
+        else {
+          const nova = await repos.empreitadas.create({ ...dados, codigo: proximoCodigo("E", empreitadas), dias: [], checklist: {}, pendencias: [] } as unknown as NovoRegistro<Empreitada>);
+          aoCriar?.(nova);
+        }
       }}
     />
   );

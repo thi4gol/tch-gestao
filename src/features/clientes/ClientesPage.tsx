@@ -68,7 +68,11 @@ export function ClienteDrawer({ aberto, aoFechar, cliente, aoCriar, nomeInicial 
       salvar={async (d) => {
         const dados = { ...limpar(d), pessoa: pessoaDe(d) } as unknown as NovoRegistro<Cliente>;
         if (cliente) await repos.clientes.update(cliente.id, dados);
-        else aoCriar?.(await repos.clientes.create(dados));
+        else {
+          // Cria sempre; avisar quem abriu o cadastro (ex.: a venda) é opcional.
+          const novo = await repos.clientes.create(dados);
+          aoCriar?.(novo);
+        }
       }}
     />
   );
