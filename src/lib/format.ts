@@ -143,3 +143,11 @@ export function formatarBytes(n: number): string {
   if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
   return `${(n / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
+
+/** Prazo de boleto digitado como "7-14-21", "30/60/90" ou "28 35 42": dias contados a partir da data da nota.
+ *  Devolve null se estiver vazio ou mal escrito (fora de ordem, zero, mais de 60 parcelas). */
+export function lerPrazos(texto?: string | null): number[] | null {
+  const dias = (texto ?? "").split(/[^0-9]+/).filter(Boolean).map(Number);
+  if (!dias.length || dias.length > 60 || dias.some((x, i) => x < 0 || x > 3650 || (i > 0 && x <= dias[i - 1]))) return null;
+  return dias;
+}

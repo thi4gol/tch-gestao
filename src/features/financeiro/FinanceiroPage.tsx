@@ -14,7 +14,7 @@ import { FormDrawer } from "@/components/form-drawer";
 import { cn } from "@/lib/utils";
 import { dividirParcelas, emAberto, indicadores, noPeriodo, recebidoNoPeriodo, totalItem, vendaContada, type Periodo } from "@/lib/calc";
 import { contasAReceber, despesaAberta, fluxoDeCaixa, movimentos, resultadoOperacional, serieMensal, situacaoDespesa, validarPagamentoDespesa, type Movimento } from "@/lib/financeiro";
-import { agora, diasEntre, formatarBRL, formatarData, hoje, inicioDoMes, mesCurto, somarDias, somarMeses, somarMesesMesmoDia } from "@/lib/format";
+import { agora, diasEntre, formatarBRL, formatarData, hoje, inicioDoMes, mesCurto, somarDias, somarMeses, somarMesesMesmoDia, lerPrazos } from "@/lib/format";
 import { pode } from "@/lib/permissoes";
 import { despesaSchema, pagamentoDespesaSchema } from "@/features/schemas";
 import { situacaoPagamento, useFormas, usePainelPagamento } from "@/features/pagamentos/pagamentos";
@@ -213,6 +213,15 @@ function resumoParcelas(total: number | undefined, parcelas: number | undefined,
   return `${valor}${datas ? ` · vencimentos ${datas}` : ""}. Serão criadas ${n} contas.`;
 }
 
+/** Prévia do prazo: "3 boletos de R$ 333,33 · vencem 17/12, 24/12, 31/12". */
+function resumoPrazos(total: number | undefined, prazos: string | undefined, base: string | undefined): string | null {
+  const dias = lerPrazos(prazos);
+  if (!dias || !base) return null;
+  const v = total ? dividirParcelas(total, dias.length) : [];
+  const datas = dias.slice(0, 6).map((x) => formatarData(somarDias(base, x)).slice(0, 5)).join(", ") + (dias.length > 6 ? "…" : "");
+  return `${dias.length} ${dias.length > 1 ? "boletos" : "boleto"}${v.length ? ` de ${formatarBRL(v[v.length - 1])}` : ""} · vencem ${datas} (contando da data da nota).`;
+}
+
 function faixaPrazo(vencimento: string, aberto: number, d: string): string {
   if (aberto <= 0) return "Quitada";
   const dias = diasEntre(d, vencimento);
@@ -321,20 +330,28 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
         vazio={<EmptyState titulo="Nenhuma conta a pagar" descricao="Registre fornecedores, fretes, aluguel, impostos e outras despesas."><Button disabled={!podeRegistrar} onClick={() => setEditar({ competencia: d, vencimento: d, responsavel: usuario?.nome ?? "", categoria: categorias[0] })}>Registrar despesa</Button></EmptyState>}
       />
       <FormDrawer
-        aberto={!!editar} aoFechar={() => { setEditar(null); setItensNota([]); }} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
+        aberto={!!editar} aoFechar={() => { setEditar(null); setItensNota([]); }} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema}
+        preencher={(campo, v) => {
+          // Fornecedor com prazo salvo: traz o prazo sozinho (se ainda não digitado).
+          if (campo !== "fornecedor" || atual || (v.prazos as string | undefined)?.trim()) return null;
+          const f = fornecedores.find((y) => y.nome.trim().toLowerCase() === String(v.fornecedor ?? "").trim().toLowerCase());
+          return f?.prazoBoleto ? { prazos: f.prazoBoleto } : null;
+        }} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
         campos={[
           { nome: "descricao", rotulo: "Descrição" },
           { nome: "valor", rotulo: atual ? "Valor" : "Valor total", tipo: "dinheiro", largura: "meia" },
-          { nome: "vencimento", rotulo: atual ? "Vencimento" : "Vencimento (1ª parcela)", tipo: "data", largura: "meia" },
-          { nome: "parcelas", rotulo: "Nº de parcelas", tipo: "numero", largura: "meia", quando: () => !atual, ajuda: (v) => resumoParcelas(v.valor, v.parcelas, v.vencimento) ?? "Deixe 1 (ou vazio) para conta à vista." },
+          { nome: "prazos", rotulo: "Prazo do boleto (dias)", largura: "meia", quando: () => !atual, ajuda: (v) => resumoPrazos(v.valor, v.prazos, v.competencia) ?? "Opcional. Ex.: 7-14-21 ou 30/60/90. Gera um boleto para cada prazo." },
+          { nome: "competencia", rotulo: "Data da nota", tipo: "data", largura: "meia", quando: (v) => !atual && !!v.prazos?.trim(), ajuda: "Os prazos contam a partir desta data." },
+          { nome: "vencimento", rotulo: atual ? "Vencimento" : "Vencimento (1ª parcela)", tipo: "data", largura: "meia", quando: (v) => !!atual || !v.prazos?.trim() },
+          { nome: "parcelas", rotulo: "Nº de parcelas", tipo: "numero", largura: "meia", quando: (v) => !atual && !v.prazos?.trim(), ajuda: (v) => resumoParcelas(v.valor, v.parcelas, v.vencimento) ?? "Deixe 1 (ou vazio) para conta à vista." },
           { nome: "numeroNota", rotulo: "Nº da nota fiscal", largura: "meia" },
           { nome: "numeroBoleto", rotulo: "Nº do boleto (linha digitável)", largura: "meia" },
           { nome: "categoria", rotulo: "Categoria", tipo: "select", opcoes: categorias, largura: "meia" },
           { nome: "empresa", rotulo: "Empresa", tipo: "select", opcoes: EMPRESAS, largura: "meia" },
-          { nome: "jaPaga", rotulo: "Já está paga (registra o pagamento hoje)", tipo: "check", quando: (v) => !atual && !((v.parcelas ?? 1) > 1) },
-          { nome: "formaPaga", rotulo: "Forma do pagamento", tipo: "select", opcoes: formas, largura: "meia", quando: (v) => !atual && !!v.jaPaga && !((v.parcelas ?? 1) > 1) },
+          { nome: "jaPaga", rotulo: "Já está paga (registra o pagamento hoje)", tipo: "check", quando: (v) => !atual && !((v.parcelas ?? 1) > 1) && !v.prazos?.trim() },
+          { nome: "formaPaga", rotulo: "Forma do pagamento", tipo: "select", opcoes: formas, largura: "meia", quando: (v) => !atual && !!v.jaPaga && !((v.parcelas ?? 1) > 1) && !v.prazos?.trim() },
           { nome: "fornecedor", rotulo: "Fornecedor", largura: "meia", sugestoes: nomesFornecedores, ajuda: "Escolha um fornecedor cadastrado ou digite outro." },
-          { nome: "competencia", rotulo: "Competência", tipo: "data", largura: "meia", mais: true, ajuda: "Data a que a despesa pertence, para o resultado. Padrão: hoje." },
+          { nome: "competencia", rotulo: "Competência", tipo: "data", largura: "meia", mais: true, quando: (v) => !!atual || !v.prazos?.trim(), ajuda: "Data a que a despesa pertence, para o resultado. Padrão: hoje." },
           { nome: "responsavel", rotulo: "Responsável", largura: "meia", mais: true },
           { nome: "empreitadaId", rotulo: "Empreitada", tipo: "select", largura: "meia", opcoes: { "": "Nenhuma", ...Object.fromEntries(empreitadas.map((e) => [e.id, `${e.codigo} ${e.titulo}`])) }, mais: (v) => !v.empreitadaId, ajuda: "Entra no custo realizado da empreitada." },
           { nome: "vendaId", rotulo: "Venda relacionada", tipo: "venda", largura: "meia", mais: true },
@@ -355,9 +372,15 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
             const pago = x.jaPaga
               ? { valorPago: x.valor, pagoEm: d, forma: x.formaPaga || "Pix", historico: [registro, { em: agora(), texto: `Pago ${formatarBRL(x.valor)} (${x.formaPaga || "Pix"}) em ${formatarData(d)} por ${usuario?.nome ?? ""}` }] }
               : { valorPago: 0, historico: [registro] };
-            const n = Math.max(1, Math.floor(x.parcelas ?? 1));
+            const dias = lerPrazos(x.prazos);
+            const n = dias ? dias.length : Math.max(1, Math.floor(x.parcelas ?? 1));
+            // Prazo do boleto (ex.: 7-14-21): cada boleto vence N dias depois da data da nota; senão, parcelas mensais.
+            const vencimentoDe = (i: number) => (dias ? somarDias(x.competencia, dias[i]) : somarMesesMesmoDia(x.vencimento, i));
             const comItens = itens.length ? { itens } : {};
-            if (n === 1) await repos.despesas.create({ ...dados, ...comItens, codigo: proximoCodigo("D", despesas), ...pago });
+            // Lembra o prazo no cadastro do fornecedor para preencher sozinho da próxima vez.
+            const forn = fornecedores.find((f) => f.nome.trim().toLowerCase() === (x.fornecedor ?? "").trim().toLowerCase());
+            if (dias && forn && forn.prazoBoleto !== x.prazos.trim()) void repos.fornecedores.update(forn.id, { prazoBoleto: x.prazos.trim() });
+            if (n === 1) await repos.despesas.create({ ...dados, ...comItens, vencimento: vencimentoDe(0), codigo: proximoCodigo("D", despesas), ...(dias ? { valorPago: 0, historico: [registro] } : pago) });
             else {
               // Parcelado: o valor total é dividido igualmente (centavos que sobram vão nas primeiras) e cada parcela vence um mês depois da anterior.
               const valores = dividirParcelas(x.valor, n);
@@ -365,7 +388,7 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
               for (let i = 0; i < n; i++) {
                 const codigo = proximoCodigo("D", criadas);
                 criadas.push({ codigo });
-                await repos.despesas.create({ ...dados, descricao: `${x.descricao} (${i + 1}/${n})`, valor: valores[i], vencimento: somarMesesMesmoDia(x.vencimento, i), codigo, valorPago: 0, ...(i === 0 ? comItens : {}), historico: [{ ...registro, texto: `${registro.texto} · parcela ${i + 1} de ${n} de ${formatarBRL(x.valor)}` }] });
+                await repos.despesas.create({ ...dados, descricao: `${x.descricao} (${i + 1}/${n})`, valor: valores[i], vencimento: vencimentoDe(i), codigo, valorPago: 0, ...(i === 0 ? comItens : {}), historico: [{ ...registro, texto: `${registro.texto} · parcela ${i + 1} de ${n} de ${formatarBRL(x.valor)}${dias ? ` · prazo ${x.prazos.trim()}` : ""}` }] });
               }
               toast.success(`${n} parcelas criadas.`);
             }

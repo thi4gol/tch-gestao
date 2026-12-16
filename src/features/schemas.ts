@@ -1,6 +1,6 @@
 // Schemas Zod de todos os formulários: os mesmos servirão para validar no servidor.
 import { z } from "zod";
-import { documentoValido } from "@/lib/format";
+import { documentoValido, lerPrazos } from "@/lib/format";
 
 const obrigatorio = (rotulo: string) => z.string().trim().min(1, `Informe ${rotulo}.`);
 const data = (rotulo: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, `Informe ${rotulo}.`);
@@ -79,6 +79,7 @@ export const despesaSchema = z.object({
   numeroBoleto: z.string().optional(),
   observacoes: z.string().optional(),
   parcelas: z.number().int("Use um número inteiro de parcelas.").min(1, "Mínimo 1 parcela.").max(120, "Máximo 120 parcelas.").optional(),
+  prazos: z.string().optional().refine((v) => !v?.trim() || lerPrazos(v) !== null, "Escreva os dias em ordem crescente, ex.: 7-14-21 ou 30/60/90."),
   jaPaga: z.boolean().optional(),
   formaPaga: z.string().optional(),
 });
