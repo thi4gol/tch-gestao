@@ -5,6 +5,7 @@
 // As telas leem um instantâneo em memória; gravações atualizam a tela na hora e desfazem se o banco recusar.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { codigoRepetido, gravarComCodigo, proximoCodigo } from "@/lib/codigos";
 import { agora } from "@/lib/format";
 import { TABELAS_EVENTO, type TipoEvento } from "@/lib/eventos";
 import type {
@@ -13,7 +14,7 @@ import type {
 import { criarDemonstracao, configPadrao } from "./seed";
 import { modoNuvem, supabase } from "./supabase";
 
-export { modoNuvem };
+export { modoNuvem, proximoCodigo };
 
 export type NovoRegistro<T extends Entidade> = Omit<T, keyof Entidade>;
 
@@ -166,7 +167,9 @@ async function carregarNuvem() {
 function falha(error: { code?: string; message: string }): Error {
   const texto = error.code === "42501" || /row-level security/i.test(error.message)
     ? "Seu perfil não tem permissão para esta alteração."
-    : `Não foi possível salvar: ${error.message}`;
+    : codigoRepetido(error)
+      ? "Este código já está em uso. Atualize a página e salve de novo."
+      : `Não foi possível salvar: ${error.message}`;
   toast.error(texto);
   return new Error(texto);
 }
@@ -264,8 +267,19 @@ function criarRepo<K extends keyof Dados>(nome: K): Repository<Dados[K][number]>
     async create(dados) {
       iniciar();
       const m = agora();
-      const item = { ...dados, id: novoId(), criadoEm: m, atualizadoEm: m } as T;
-      await gravar(() => { definir([item, ...lista()]); registrar(nome, item, "registrado"); }, () => supabase!.from(nome).insert({ id: item.id, dados: item }));
+      let item = { ...dados, id: novoId(), criadoEm: m, atualizadoEm: m } as T;
+      await gravar(() => definir([item, ...lista()]), async () => {
+        const r = await gravarComCodigo(item, (x) => supabase!.from(nome).insert({ id: x.id, dados: x }), async () => {
+          const { data } = await supabase!.from(nome).select("codigo:dados->>codigo").order("criado_em", { ascending: false }).limit(1000);
+          return ((data ?? []) as unknown as { codigo: string | null }[]).map((x) => ({ codigo: x.codigo ?? "" }));
+        });
+        item = r.item;
+        return r;
+      });
+      // O código pode ter mudado se outra pessoa usou o mesmo número antes; o histórico já sai com o definitivo.
+      definir(lista().some((i) => i.id === item.id) ? lista().map((i) => (i.id === item.id ? item : i)) : [item, ...lista()]);
+      registrar(nome, item, "registrado");
+      emitir();
       notificarEquipe(nome, item.id, "criado");
       return item;
     },
@@ -349,11 +363,6 @@ export function carregarDemonstracao() {
   estado = criarDemonstracao();
   demonstracao = true;
   emitir();
-}
-
-export function proximoCodigo(prefixo: string, existentes: { codigo: string }[]): string {
-  const maior = existentes.reduce((m, e) => Math.max(m, Number(e.codigo.split("-")[1]) || 0), 0);
-  return `${prefixo}-${String(maior + 1).padStart(4, "0")}`;
 }
 
 /** Usuário em uso: no modo nuvem, quem entrou; na demonstração, o escolhido em Configurações. */
