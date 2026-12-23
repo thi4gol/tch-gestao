@@ -10,7 +10,7 @@ import { DataTable, acoes, type Coluna } from "@/components/data-table";
 import { FormDrawer } from "@/components/form-drawer";
 import { limpar } from "@/features/schemas";
 import { despesaAberta } from "@/lib/financeiro";
-import { formatarBRL, hoje, lerPrazos } from "@/lib/format";
+import { formatarBRL, hoje } from "@/lib/format";
 import { pode } from "@/lib/permissoes";
 import { repos, useDados, useUsuarioAtual } from "@/services/repository";
 import { CATEGORIAS_FORNECEDOR, type Fornecedor } from "@/types/domain";
@@ -30,7 +30,6 @@ const fornecedorSchema = z.object({
   dadosBancarios: z.string().optional(),
   prazoEntrega: z.string().optional(),
   condicoes: z.string().optional(),
-  prazoBoleto: z.string().optional().refine((v) => !v?.trim() || lerPrazos(v) !== null, "Escreva os dias em ordem crescente, ex.: 7-14-21."),
   ativo: z.boolean().optional(),
   observacoes: z.string().optional(),
 });
@@ -139,7 +138,6 @@ export default function FornecedoresPage() {
           { nome: "pix", rotulo: "Chave Pix", largura: "meia" },
           { nome: "prazoEntrega", rotulo: "Prazo de entrega", largura: "meia" },
           { nome: "dadosBancarios", rotulo: "Dados bancários", tipo: "area", mais: true },
-          { nome: "prazoBoleto", rotulo: "Prazo padrão dos boletos (dias)", largura: "meia", ajuda: "Ex.: 7-14-21. Preenche sozinho a conta a pagar deste fornecedor." },
           { nome: "condicoes", rotulo: "Condições de pagamento", tipo: "area", mais: true },
           { nome: "ativo", rotulo: "Ativo", tipo: "check" },
           { nome: "observacoes", rotulo: "Observações", tipo: "area", mais: true },

@@ -123,8 +123,6 @@ export interface Fornecedor extends Entidade {
   dadosBancarios?: string;
   prazoEntrega?: string;
   condicoes?: string;
-  /** Prazo padrão dos boletos (ex.: "7-14-21"): preenche sozinho a conta a pagar deste fornecedor. */
-  prazoBoleto?: string;
   ativo: boolean;
   observacoes?: string;
 }

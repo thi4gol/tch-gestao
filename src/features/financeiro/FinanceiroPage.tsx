@@ -331,12 +331,7 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
       />
       <FormDrawer
         aberto={!!editar} aoFechar={() => { setEditar(null); setItensNota([]); }} titulo={atual ? `Conta ${atual.codigo}` : "Nova conta a pagar"} schema={despesaSchema}
-        preencher={(campo, v) => {
-          // Fornecedor com prazo salvo: traz o prazo sozinho (se ainda não digitado).
-          if (campo !== "fornecedor" || atual || (v.prazos as string | undefined)?.trim()) return null;
-          const f = fornecedores.find((y) => y.nome.trim().toLowerCase() === String(v.fornecedor ?? "").trim().toLowerCase());
-          return f?.prazoBoleto ? { prazos: f.prazoBoleto } : null;
-        }} valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
+        valores={editar ? { formaPaga: "Pix", empresa: "TCH Experiência", ...editar } : {}}
         campos={[
           { nome: "descricao", rotulo: "Descrição" },
           { nome: "valor", rotulo: atual ? "Valor" : "Valor total", tipo: "dinheiro", largura: "meia" },
@@ -377,9 +372,6 @@ function Pagar({ podeRegistrar }: { podeRegistrar: boolean }) {
             // Prazo do boleto (ex.: 7-14-21): cada boleto vence N dias depois da data da nota; senão, parcelas mensais.
             const vencimentoDe = (i: number) => (dias ? somarDias(x.competencia, dias[i]) : somarMesesMesmoDia(x.vencimento, i));
             const comItens = itens.length ? { itens } : {};
-            // Lembra o prazo no cadastro do fornecedor para preencher sozinho da próxima vez.
-            const forn = fornecedores.find((f) => f.nome.trim().toLowerCase() === (x.fornecedor ?? "").trim().toLowerCase());
-            if (dias && forn && forn.prazoBoleto !== x.prazos.trim()) void repos.fornecedores.update(forn.id, { prazoBoleto: x.prazos.trim() });
             if (n === 1) await repos.despesas.create({ ...dados, ...comItens, vencimento: vencimentoDe(0), codigo: proximoCodigo("D", despesas), ...(dias ? { valorPago: 0, historico: [registro] } : pago) });
             else {
               // Parcelado: o valor total é dividido igualmente (centavos que sobram vão nas primeiras) e cada parcela vence um mês depois da anterior.
