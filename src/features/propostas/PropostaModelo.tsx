@@ -8,7 +8,7 @@ import { Montserrat, Playfair_Display } from "next/font/google";
 import { EmptyState, LoadingState } from "@/components/common";
 import { totalFinal, totalItem } from "@/lib/calc";
 import { diasEntre, formatarBRL } from "@/lib/format";
-import { useDados } from "@/services/repository";
+import { useConfig, useDados } from "@/services/repository";
 import { CONDICAO_ESPECIAL, condicoesProposta, tituloProjeto } from "./propostaCalculo";
 import type { Cliente, ItemValor, Proposta } from "@/types/domain";
 
@@ -84,10 +84,11 @@ function Ondas() {
 
 function Documento({ p }: { p: Proposta }) {
   const { propostas, clientes, produtos } = useDados();
+  const { juros12xPct } = useConfig();
   const cliente = clientes.find((c) => c.id === p.clienteId);
   const n = numero(p, propostas);
   const total = totalFinal(p);
-  const c = condicoesProposta(total);
+  const c = condicoesProposta(total, juros12xPct);
   const itens = p.itens.filter((i) => i.descricao);
   const principal = [...itens].sort((a, b) => totalItem(b) - totalItem(a))[0];
   const [titulo, subtitulo] = tituloProjeto(principal?.descricao ?? "Projeto TCH");
@@ -250,15 +251,14 @@ function Documento({ p }: { p: Proposta }) {
         </div>
         {/* 12x */}
         <div style={em(48, y0 + 93, { width: pt(499), height: pt(59), background: "#fff", border: `0.75pt solid ${COR.caixaBorda}`, borderRadius: pt(3) })}>
-          <Rotulo cor={COR.marrom} tam={7.9} estilo={em(22, 17)}>Ou em até 12x sem juros</Rotulo>
-          <div style={em(22, 31, { fontSize: pt(9), color: COR.suave })}>No cartão de crédito · última {formatarBRL(c.doze.ultima)}</div>
-          <div style={em(0, 13, { left: "auto", right: pt(22), fontFamily: SERIF, fontSize: pt(25.5), color: COR.texto, whiteSpace: "nowrap" })}>12x {formatarBRL(c.doze.parcela)}</div>
+          <Rotulo cor={COR.marrom} tam={7.9} estilo={em(22, 17)}>Ou em até 12x com juros</Rotulo>
+          <div style={em(22, 31, { fontSize: pt(9), color: COR.suave })}>No cartão de crédito · {c.doze ? `total a prazo ${formatarBRL(c.doze.total)}` : "valor da parcela conforme simulação"}</div>
+          <div style={em(0, 13, { left: "auto", right: pt(22), fontFamily: SERIF, fontSize: pt(25.5), color: COR.texto, whiteSpace: "nowrap" })}>{c.doze ? `12x ${formatarBRL(c.doze.parcela)}` : "até 12x"}</div>
         </div>
         {/* 50% + 50%: só quando a forma de pagamento da proposta é a condição especial */}
         {especial && <div style={em(48, y0 + 162, { width: pt(499), height: pt(100), background: COR.caixaFundo, border: `0.75pt solid ${COR.borda50}`, borderRadius: pt(3) })}>
           <Rotulo cor={COR.marrom} tam={7.9} estilo={em(22, 14)}>Condição especial · 50% + 50%</Rotulo>
-          <div style={em(0, 13, { left: "auto", right: pt(22), fontSize: pt(8.2), color: COR.suave })}>Entrada com 5% de desconto</div>
-          {[[22, "Entrada para iniciar a obra", formatarBRL(c.entrada), "50% com 5% de desconto"], [256, "Na entrega, em até 12x sem juros", `12x ${formatarBRL(c.saldo.parcela)}`, `No cartão de crédito · última ${formatarBRL(c.saldo.ultima)}`]].map(([x, a, b, d]) => (
+          {[[22, "Entrada para iniciar a obra", formatarBRL(c.entrada), "50% do valor total"], [256, "Na entrega, em até 12x com juros", c.saldo ? `12x ${formatarBRL(c.saldo.parcela)}` : formatarBRL(c.saldoBase), c.saldo ? `No cartão de crédito · total a prazo ${formatarBRL(c.saldo.total)}` : "No cartão de crédito · mais os juros do parcelamento"]].map(([x, a, b, d]) => (
             <div key={String(x)} style={em(Number(x), 33)}>
               <div style={{ fontSize: pt(8.6), color: COR.suave }}>{a}</div>
               <div style={{ fontFamily: SERIF, fontSize: pt(21), color: COR.texto, marginTop: pt(2), whiteSpace: "nowrap" }}>{b}</div>

@@ -137,13 +137,13 @@ export default function VendedoresPage() {
       </PageHeader>
       <Abas ativa={empresa} aoMudar={mudarEmpresa} abas={[{ id: "todas", label: "Todas as empresas" }, ...EMPRESAS.map((e) => ({ id: e, label: e }))]} />
       <section aria-label="Filtros" className={cn(classeCard, "flex flex-wrap items-end gap-3")}>
-        <label className={cn(rotuloFiltro, "min-w-48 flex-1")}>Vendedor
-          <select className={classeCampo} value={filtros.vendedor} onChange={(e) => setFiltros({ ...filtros, vendedor: e.target.value })}>
-            <option value="">Todos</option>
-            <option value={SEM_VENDEDOR}>Sem vendedor</option>
-            {vendedores.filter((x) => daEmpresa(x.empresa)).sort((a, b) => a.nome.localeCompare(b.nome)).map((x) => <option key={x.id} value={x.id}>{x.nome}{x.ativo ? "" : " (inativo)"}</option>)}
-          </select>
-        </label>
+        <div role="group" aria-label="Vendedor" className={cn(rotuloFiltro, "w-full")}>Vendedor
+          <div className="flex flex-wrap gap-2">
+            {[{ id: "", nome: "Todos" }, ...vendedores.filter((x) => daEmpresa(x.empresa)).sort((a, b) => a.nome.localeCompare(b.nome)).map((x) => ({ id: x.id, nome: x.ativo ? x.nome : `${x.nome} (inativo)` })), { id: SEM_VENDEDOR, nome: "Sem vendedor" }].map((x) => (
+              <Button key={x.id} type="button" variant={filtros.vendedor === x.id ? "default" : "outline"} aria-pressed={filtros.vendedor === x.id} onClick={() => setFiltros({ ...filtros, vendedor: x.id })}>{x.nome}</Button>
+            ))}
+          </div>
+        </div>
         <label className={cn(rotuloFiltro, "min-w-40 flex-1")}>Situação da comissão
           <select className={classeCampo} value={filtros.situacao} onChange={(e) => setFiltros({ ...filtros, situacao: e.target.value })}>
             <option value="">Todas</option>

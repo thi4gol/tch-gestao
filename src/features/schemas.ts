@@ -253,6 +253,7 @@ export const empresaSchema = z.object({
   empresaSite: z.string().optional(),
   empresaWhatsapp: z.string().optional(),
   condicoesPadrao: z.string().optional(),
+  juros12xPct: z.number().min(0).max(100).optional(),
   metaMensal: centavos,
   metaPublicacoes: z.number().int().min(0),
   limiteAnexoMb: z.number().min(1, "Mínimo de 1 MB."),

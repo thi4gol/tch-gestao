@@ -1,15 +1,18 @@
 // Contas do modelo de proposta TCH (separadas da página para poderem ser testadas).
-/** Divide o valor em 12 parcelas iguais; a última absorve o arredondamento (como no modelo). */
-export function dozeVezes(total: number): { parcela: number; ultima: number } {
-  const parcela = Math.round(total / 12);
-  return { parcela, ultima: total - parcela * 11 };
+export interface DozeVezes { parcela: number; total: number }
+
+/** 12x no cartão, com juros: `jurosPct` é o acréscimo total em 12x (Configurações → Empresa).
+ *  Sem o percentual cadastrado devolve null: o documento diz "com juros" sem inventar o valor da parcela. */
+export function dozeVezes(valor: number, jurosPct?: number): DozeVezes | null {
+  if (!jurosPct || jurosPct <= 0) return null;
+  const parcela = Math.round((valor * (1 + jurosPct / 100)) / 12);
+  return { parcela, total: parcela * 12 };
 }
 
-/** Os três cenários do modelo: à vista com 5%, 12x sem juros e 50% + 50% (entrada com 5%). */
-export function condicoesProposta(total: number) {
-  const avista = Math.round(total * 0.95);
-  const metade = Math.round(total / 2);
-  return { avista, doze: dozeVezes(total), entrada: Math.round(metade * 0.95), saldo: dozeVezes(total - metade) };
+/** Os cenários do modelo: à vista com 5% (o único com desconto), 12x com juros e 50% + 50% (saldo em 12x com juros). */
+export function condicoesProposta(total: number, jurosPct?: number) {
+  const entrada = Math.round(total / 2);
+  return { avista: Math.round(total * 0.95), doze: dozeVezes(total, jurosPct), entrada, saldoBase: total - entrada, saldo: dozeVezes(total - entrada, jurosPct) };
 }
 
 /** "Sauna a vapor rústica — 3 lugares" → ["Sauna a vapor", "rústica · 3 lugares"]. */

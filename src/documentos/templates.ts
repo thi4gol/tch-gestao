@@ -91,7 +91,7 @@ export function documentoProposta(p: Proposta, dados: Dados, cfg: Config, o: Opc
   const produtos = p.itens.filter((i) => !servico(i));
   const condicoes = preenchidos([
     ["Forma de pagamento", p.formaPagamento], ["Entrada", p.entrada ? formatarBRL(p.entrada) : undefined],
-    ["Parcelas", p.parcelas ? `${p.parcelas}x de ${formatarBRL(Math.round((totalFinal(p) - (p.entrada ?? 0)) / p.parcelas))} (aprox.)` : undefined],
+    ["Parcelas", p.parcelas && p.parcelas > 1 && (!p.formaPagamento || /cart[aã]o|cr[eé]dito/i.test(p.formaPagamento)) ? `Em até ${p.parcelas}x no cartão, com juros` : p.parcelas ? `${p.parcelas}x de ${formatarBRL(Math.round((totalFinal(p) - (p.entrada ?? 0)) / p.parcelas))} (aprox.)` : undefined],
     ["Prazo estimado de entrega", p.prazoEntrega || p.prazos], ["Local de entrega", p.localEntrega], ["Garantia", p.garantia],
   ]);
   const textoCondicoes = [p.condicoes, cfg.condicoesPadrao].filter(Boolean).join("\n\n");

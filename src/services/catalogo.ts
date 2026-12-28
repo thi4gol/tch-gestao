@@ -71,5 +71,5 @@ export const CATALOGO_TCH: ItemCatalogo[] = [
   {"nome": "Conversão para sauna seca", "categoria": "Saunas", "unidade": "un", "precoReferencia": 400000, "precoAprovado": true, "codigo": "TCH-SAU-SECA", "descricao": "Adicional para qualquer sauna da coleção"},
 ];
 
-export const CONDICOES_TCH = "Condições da inauguração: 12x sem juros no cartão ou 5% de desconto no Pix à vista (as condições não são cumulativas). "
+export const CONDICOES_TCH = "Condições da inauguração: em até 12x com juros no cartão ou 5% de desconto no Pix à vista (as condições não são cumulativas). "
   + "Prazo de entrega, frete e instalação confirmados conforme produto e cidade.";

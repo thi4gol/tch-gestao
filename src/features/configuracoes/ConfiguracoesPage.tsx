@@ -52,6 +52,11 @@ function Empresa({ config }: { config: Config }) {
       <label className={cn(rotulo, "sm:col-span-2")}>Condições comerciais padrão das propostas
         <textarea rows={3} className={cn(classeCampo, "py-2")} placeholder="Só o que a empresa pratica de fato: validade, reajuste, frete, garantia…" {...register("condicoesPadrao")} />
       </label>
+      <label className={rotulo}>Juros das propostas em 12x (% total)
+        <input inputMode="decimal" className={classeCampo} placeholder="Ex.: 15" aria-invalid={!!errors.juros12xPct || undefined} {...register("juros12xPct", { setValueAs: (v) => { const t = String(v ?? "").replace("%", "").replace(",", ".").trim(); return t ? Number(t) : undefined; } })} />
+        <span className="text-xs">Acréscimo total no cartão em 12x: com 15, R$ 1.000,00 vira 12x de R$ 95,83. Vazio: a proposta diz “com juros”, sem o valor da parcela.</span>
+        {errors.juros12xPct && <span role="alert" className="text-xs text-destructive">Informe um percentual de 0 a 100.</span>}
+      </label>
       <p className="text-[13px] text-muted-foreground sm:col-span-2">Os documentos impressos mostram somente os dados preenchidos aqui. Nada é inventado: sem CNPJ cadastrado, o rodapé não exibe CNPJ.</p>
       <label className={rotulo}>Limite de anexo (MB)<input type="number" min={1} className={classeCampo} {...register("limiteAnexoMb", { valueAsNumber: true })} /></label>
       <div className="sm:col-span-2"><div className="mb-2 text-[13px] text-muted-foreground">Logo</div><FileUploader de="cliente" deId="empresa" categorias={["Logo"]} aceitar={["image/*"]} /></div>

@@ -554,6 +554,8 @@ export interface Config extends Entidade {
   empresaWhatsapp?: string;
   /** Texto padrão de condições comerciais impresso nas propostas. */
   condicoesPadrao?: string;
+  /** Acréscimo total do parcelamento em 12x no cartão, em % (ex.: 15 = R$ 1.000 vira R$ 1.150). Vazio = proposta sem valor de parcela. */
+  juros12xPct?: number;
   /** Mensagens de cobrança (WhatsApp). Vazias = textos padrão do sistema. */
   mensagemLembrete?: string;
   mensagemHoje?: string;
