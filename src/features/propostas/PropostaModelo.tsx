@@ -9,7 +9,7 @@ import { EmptyState, LoadingState } from "@/components/common";
 import { totalFinal, totalItem } from "@/lib/calc";
 import { diasEntre, formatarBRL } from "@/lib/format";
 import { useConfig, useDados } from "@/services/repository";
-import { CONDICAO_ESPECIAL, condicoesProposta, tituloProjeto } from "./propostaCalculo";
+import { CONDICAO_ESPECIAL, condicoesProposta, nomeArquivoProposta, tituloProjeto } from "./propostaCalculo";
 import type { Cliente, ItemValor, Proposta } from "@/types/domain";
 
 const serif = Playfair_Display({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], variable: "--pm-serif" });
@@ -316,17 +316,24 @@ function Conteudo() {
   if (!pronto) return <LoadingState />;
   const p = propostas.find((x) => x.id === q.get("id"));
   if (!p) return <EmptyState titulo="Proposta não encontrada" descricao="Abra a proposta pela lista de Propostas." />;
+  const nomeArquivo = nomeArquivoProposta(clientes.find((c) => c.id === p.clienteId)?.nome);
+  // O título da aba vira o nome sugerido em "Salvar como PDF".
+  const imprimir = () => {
+    const anterior = document.title;
+    document.title = nomeArquivo;
+    window.print();
+    document.title = anterior;
+  };
   return (
     <>
       <div className="fixed right-4 top-4 z-10 flex gap-2 print:hidden">
         <button type="button" className="rounded-md border bg-white px-4 py-2 text-sm shadow" onClick={() => history.back()}>Voltar</button>
-        <button type="button" className="rounded-md border bg-white px-4 py-2 text-sm shadow" onClick={() => window.print()}>Imprimir</button>
+        <button type="button" className="rounded-md border bg-white px-4 py-2 text-sm shadow" onClick={imprimir}>Imprimir</button>
         <button
           type="button" disabled={gerando} className="rounded-md bg-black px-4 py-2 text-sm text-white shadow disabled:opacity-60"
           onClick={() => {
             setGerando(true);
-            const cliente = clientes.find((c) => c.id === p.clienteId)?.nome ?? "cliente";
-            void baixarPdf(`Proposta ${numero(p, propostas)} - ${cliente}.pdf`)
+            void baixarPdf(`${nomeArquivo}.pdf`)
               .then(() => toast.success("PDF baixado."), (e: Error) => toast.error(`Não foi possível gerar o PDF: ${e.message}`))
               .finally(() => setGerando(false));
           }}

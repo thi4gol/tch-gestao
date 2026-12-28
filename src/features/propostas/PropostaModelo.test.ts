@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { condicoesProposta, tituloProjeto } from "./propostaCalculo";
+import { condicoesProposta, nomeArquivoProposta, tituloProjeto } from "./propostaCalculo";
 
 describe("modelo de proposta TCH", () => {
   it("reproduz os valores da proposta-modelo (sauna R$ 23.900 + deck 10 m² a R$ 743)", () => {
@@ -15,6 +15,11 @@ describe("modelo de proposta TCH", () => {
     expect(c.avista).toBe(95000);
     expect(c.doze).toEqual({ parcela: 9583, total: 114996 });
     expect(c.saldo).toEqual({ parcela: 4792, total: 57504 });
+  });
+  it("nomeia o arquivo com o cliente", () => {
+    expect(nomeArquivoProposta("João  Paulo")).toBe("Proposta - João Paulo");
+    expect(nomeArquivoProposta("Casa A/B: Ltda.")).toBe("Proposta - Casa A B Ltda");
+    expect(nomeArquivoProposta(undefined)).toBe("Proposta - Cliente");
   });
   it("divide o nome do item principal em título e complemento", () => {
     expect(tituloProjeto("Sauna a vapor rústica — 3 lugares")).toEqual(["Sauna a vapor", "rústica · 3 lugares"]);

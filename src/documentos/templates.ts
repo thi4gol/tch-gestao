@@ -1,4 +1,5 @@
 // Templates: transformam registros em documentos. Só usam o que está cadastrado; campo vazio não aparece.
+import { nomeArquivoProposta } from "@/features/propostas/propostaCalculo";
 import { textoCelula } from "./modelo";
 import { descontoTotal, emAberto, resumoFinanceiro, subtotal, totalFinal, totalItem, valorRecebido } from "@/lib/calc";
 import { formatarBRL, formatarData, formatarDataHora, agora, hoje } from "@/lib/format";
@@ -98,7 +99,7 @@ export function documentoProposta(p: Proposta, dados: Dados, cfg: Config, o: Opc
   return {
     tipo: "proposta", titulo: "Proposta comercial", numero: p.codigo,
     meta: [["Emissão", formatarData(p.data)], ["Validade", formatarData(p.validade)], ["Responsável", p.responsavel]],
-    empresa: empresaDe(cfg), nomeArquivo: `proposta-${p.codigo}`,
+    empresa: empresaDe(cfg), nomeArquivo: nomeArquivoProposta(cliente?.nome),
     aviso: previaInterna ? "Prévia interna: o preço ainda não foi aprovado. Não envie ao cliente." : demo ? AVISO_DEMO : undefined,
     blocos: [
       ...blocoCliente(cliente, p.localEntrega),

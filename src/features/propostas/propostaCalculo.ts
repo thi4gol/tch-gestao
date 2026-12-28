@@ -27,3 +27,9 @@ export function tituloProjeto(descricao: string): [string, string] {
 
 /** Forma de pagamento que liga o quadro "Condição especial · 50% + 50%" na proposta. */
 export const CONDICAO_ESPECIAL = "Condição especial (50% + 50%)";
+
+/** Nome do arquivo da proposta: "Proposta - Nome do cliente" (sem os caracteres que o Windows e o iPhone recusam). */
+export function nomeArquivoProposta(cliente?: string): string {
+  const nome = (cliente ?? "").replace(/[\\/:*?"<>|\n\r\t]+/g, " ").replace(/\s+/g, " ").trim().replace(/\.+$/, "");
+  return `Proposta - ${nome || "Cliente"}`;
+}
