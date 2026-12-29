@@ -82,6 +82,49 @@ function Ondas() {
   );
 }
 
+/** Página de um produto. Com foto: imagem cheia, cortada sem distorcer. Sem foto: só o título e a ficha, no meio da página. */
+function PaginaProduto({ src, nome, rotulo, ficha, n, pagina, total, estilo }: { src?: string; nome: [string, string]; rotulo: string; ficha: string[][]; n: string; pagina: number; total: number; estilo: Estilo }) {
+  // Endereço de foto que não abre conta como produto sem foto.
+  const [quebrada, setQuebrada] = useState<string>();
+  const foto = src && src !== quebrada ? src : undefined;
+  const [titulo, subtitulo] = nome;
+  const tam = foto ? 34.5 : 43.5;
+  const tituloEl = (
+    <>{titulo}{subtitulo && <><br /><em style={{ color: COR.italico, fontSize: pt(subtitulo.length > 22 ? tam * 0.75 : tam) }}>{subtitulo}</em></>}</>
+  );
+  const linhas = ficha.map(([k, v]) => (
+    <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: pt(10), minHeight: pt(26), alignItems: "center", borderBottom: `1pt solid ${COR.linhaEscura}`, fontSize: pt(9.8) }}>
+      <span style={{ color: COR.cinza }}>{k}</span><span style={{ color: COR.branco, textAlign: "right" }}>{v}</span>
+    </div>
+  ));
+  return (
+    <section data-pagina className="shadow-xl print:shadow-none" style={estilo}>
+      {foto ? (
+        <>
+          {/* Fundo em vez de <img object-fit>: o gerador de PDF (html2canvas) ignora object-fit e esticava a foto. */}
+          <div style={em(0, 0, { width: pt(596), height: pt(693), backgroundImage: `url("${foto.replace(/["\\\n]/g, encodeURIComponent)}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" })} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- só para saber se a foto abre */}
+          <img src={foto} alt="" hidden onError={() => setQuebrada(foto)} data-html2canvas-ignore />
+          <div style={em(0, 0, { width: pt(596), height: pt(693), background: "linear-gradient(180deg, rgba(15,15,15,.25) 0%, rgba(15,15,15,0) 12%, rgba(15,15,15,0) 62%, rgba(15,15,15,.75) 82%, #0f0f0f 100%)" })} />
+          <Rotulo cor={COR.claro} tam={7.1} estilo={em(0, 39, { left: "auto", right: pt(48) })}>Imagem ilustrativa</Rotulo>
+          <Rotulo cor={COR.rotuloOuro} estilo={em(48, 615)}>{rotulo}</Rotulo>
+          <h2 style={em(48, 632, { width: pt(280), fontFamily: SERIF, fontSize: pt(tam), lineHeight: 0.86, color: COR.branco, fontWeight: 400, margin: 0 })}>{tituloEl}</h2>
+          {ficha.length > 0 && <div style={em(338, 600, { width: pt(210), borderTop: `1pt solid ${COR.creme}` })}>{linhas}</div>}
+        </>
+      ) : (
+        <div style={em(48, 300, { width: pt(500) })}>
+          <div style={{ width: pt(54), height: pt(2), background: COR.italico, marginBottom: pt(18) }} />
+          <Rotulo cor={COR.rotuloOuro}>{rotulo}</Rotulo>
+          <h2 style={{ fontFamily: SERIF, fontSize: pt(tam), lineHeight: 1.08, color: COR.branco, fontWeight: 400, margin: `${pt(12)} 0 0` }}>{tituloEl}</h2>
+          {ficha.length > 0 && <div style={{ marginTop: pt(30), borderTop: `1pt solid ${COR.creme}` }}>{linhas}</div>}
+        </div>
+      )}
+      <Marca x={48} y={30} h={22} claro />
+      <Rodape n={n} pagina={pagina} total={total} escuro />
+    </section>
+  );
+}
+
 function Documento({ p }: { p: Proposta }) {
   const { propostas, clientes, produtos } = useDados();
   const { juros12xPct } = useConfig();
@@ -156,56 +199,12 @@ function Documento({ p }: { p: Proposta }) {
       </section>
 
       {/* 02 · O projeto */}
-      <section data-pagina className="shadow-xl print:shadow-none" style={pagina(COR.fundo)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {foto && <img src={foto} alt="" style={em(0, 0, { width: pt(596), height: pt(693), objectFit: "cover" })} />}
-        <div style={em(0, 0, { width: pt(596), height: pt(693), background: "linear-gradient(180deg, rgba(15,15,15,.25) 0%, rgba(15,15,15,0) 12%, rgba(15,15,15,0) 62%, rgba(15,15,15,.75) 82%, #0f0f0f 100%)" })} />
-        <Marca x={48} y={30} h={22} claro />
-        <Rotulo cor={COR.claro} tam={7.1} estilo={em(0, 39, { left: "auto", right: pt(48) })}>Imagem ilustrativa</Rotulo>
-        <Rotulo cor={COR.rotuloOuro} estilo={em(48, 615)}>O projeto</Rotulo>
-        <h2 style={em(48, 632, { width: pt(280), fontFamily: SERIF, fontSize: pt(34.5), lineHeight: 0.86, color: COR.branco, fontWeight: 400, margin: 0 })}>
-          {titulo}{subtitulo && <><br /><em style={{ color: COR.italico, fontSize: pt(subtitulo.length > 22 ? 26 : 34.5) }}>{subtitulo}</em></>}
-        </h2>
-        <div style={em(338, 600, { width: pt(210), borderTop: `1pt solid ${COR.creme}` })}>
-          {ficha.map(([k, v]) => (
-            <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: pt(10), height: pt(26), alignItems: "center", borderBottom: `1pt solid ${COR.linhaEscura}`, fontSize: pt(9.8) }}>
-              <span style={{ color: COR.cinza }}>{k}</span><span style={{ color: COR.branco, textAlign: "right" }}>{v}</span>
-            </div>
-          ))}
-        </div>
-        <Rodape n={n} pagina={2} total={totalPaginas} escuro />
-      </section>
+      <PaginaProduto src={foto} nome={[titulo, subtitulo]} rotulo="O projeto" ficha={ficha} n={n} pagina={2} total={totalPaginas} estilo={pagina(COR.fundo)} />
 
-      {/* Demais produtos: uma página cheia para cada um */}
-      {paginasFotos.map((g, k) => {
-        const [t, sub] = tituloProjeto(g.nome);
-        return (
-          <section key={k} data-pagina className="shadow-xl print:shadow-none" style={pagina(COR.fundo)}>
-            {g.src
-              // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={g.src} alt="" style={em(0, 0, { width: pt(596), height: pt(693), objectFit: "cover" })} />
-              // eslint-disable-next-line @next/next/no-img-element
-              : <img src="/proposta/simbolo.png" alt="" style={em(238, 260, { width: pt(120), opacity: 0.6 })} />}
-            <div style={em(0, 0, { width: pt(596), height: pt(693), background: "linear-gradient(180deg, rgba(15,15,15,.25) 0%, rgba(15,15,15,0) 12%, rgba(15,15,15,0) 62%, rgba(15,15,15,.75) 82%, #0f0f0f 100%)" })} />
-            <Marca x={48} y={30} h={22} claro />
-            {g.src && <Rotulo cor={COR.claro} tam={7.1} estilo={em(0, 39, { left: "auto", right: pt(48) })}>Imagem ilustrativa</Rotulo>}
-            <Rotulo cor={COR.rotuloOuro} estilo={em(48, 615)}>Também no projeto</Rotulo>
-            <h2 style={em(48, 632, { width: pt(280), fontFamily: SERIF, fontSize: pt(34.5), lineHeight: 0.86, color: COR.branco, fontWeight: 400, margin: 0 })}>
-              {t}{sub && <><br /><em style={{ color: COR.italico, fontSize: pt(sub.length > 22 ? 26 : 34.5) }}>{sub}</em></>}
-            </h2>
-            {g.ficha.length > 0 && (
-              <div style={em(338, 600, { width: pt(210), borderTop: `1pt solid ${COR.creme}` })}>
-                {g.ficha.map(([a, v]) => (
-                  <div key={a} style={{ display: "flex", justifyContent: "space-between", gap: pt(10), minHeight: pt(26), alignItems: "center", borderBottom: `1pt solid ${COR.linhaEscura}`, fontSize: pt(9.8) }}>
-                    <span style={{ color: COR.cinza }}>{a}</span><span style={{ color: COR.branco, textAlign: "right" }}>{v}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <Rodape n={n} pagina={3 + k} total={totalPaginas} escuro />
-          </section>
-        );
-      })}
+      {/* Demais produtos: uma página para cada um */}
+      {paginasFotos.map((g, k) => (
+        <PaginaProduto key={k} src={g.src} nome={tituloProjeto(g.nome)} rotulo="Também no projeto" ficha={g.ficha} n={n} pagina={3 + k} total={totalPaginas} estilo={pagina(COR.fundo)} />
+      ))}
 
       {/* 03 · Investimento */}
       <section data-pagina className="shadow-xl print:shadow-none" style={pagina(COR.creme)}>
