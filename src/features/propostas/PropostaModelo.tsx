@@ -67,19 +67,15 @@ function Rodape({ n, pagina, total = 3, escuro }: { n: string; pagina: number; t
   );
 }
 
-/** As 14 linhas onduladas da capa: cinza no alto, douradas embaixo (y 244 a 416 pt no modelo). */
+/** As 14 linhas onduladas da capa: cinza no alto, douradas embaixo (y 244 a 416 pt no modelo).
+ *  Vão como imagem: o gerador de PDF (html2canvas) não desenha o <svg> direto na página. Resolução 3x para sair nítida. */
+const ONDAS = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1788" height="570" viewBox="0 0 596 200" preserveAspectRatio="none"><defs><linearGradient id="ouro" x1="0" x2="1"><stop offset="0" stop-color="#8a6a3a"/><stop offset=".5" stop-color="#e2c98e"/><stop offset="1" stop-color="#8a6a3a"/></linearGradient></defs>${
+    Array.from({ length: 14 }, (_, i) => `<path fill="none" stroke-width="0.7" stroke="${i >= 8 ? "url(#ouro)" : "#4a4a4a"}" stroke-opacity="${(i >= 8 ? 0.45 + (i - 8) * 0.09 : 0.35 + i * 0.05).toFixed(2)}" d="M0 ${20 + i * 10} C 140 ${-6 + i * 10}, 330 ${(86 + i * 8.6).toFixed(1)}, 596 ${(8 + i * 10.4).toFixed(1)}"/>`).join("")
+  }</svg>`)}`;
 function Ondas() {
-  return (
-    <svg viewBox="0 0 596 200" preserveAspectRatio="none" style={em(0, 236, { width: pt(596), height: pt(190) })}>
-      <defs>
-        <linearGradient id="ouro" x1="0" x2="1"><stop offset="0" stopColor="#8a6a3a" /><stop offset=".5" stopColor="#e2c98e" /><stop offset="1" stopColor="#8a6a3a" /></linearGradient>
-      </defs>
-      {Array.from({ length: 14 }, (_, i) => (
-        <path key={i} fill="none" strokeWidth={0.7} stroke={i >= 8 ? "url(#ouro)" : "#4a4a4a"} strokeOpacity={i >= 8 ? 0.45 + (i - 8) * 0.09 : 0.35 + i * 0.05}
-          d={`M0 ${20 + i * 10} C 140 ${-6 + i * 10}, 330 ${86 + i * 8.6}, 596 ${8 + i * 10.4}`} />
-      ))}
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={ONDAS} alt="" style={em(0, 236, { width: pt(596), height: pt(190), maxWidth: "none" })} />;
 }
 
 /** Página de um produto. Com foto: imagem cheia, cortada sem distorcer. Sem foto: só o título e a ficha, no meio da página. */
